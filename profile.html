@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile — SkillsMatter</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e;--navy2:#0f3460;--navy3:#16213e;
+  --gold:#ffcc00;--gold2:#ff9900;
+  --purple:#6c63ff;--teal:#48cfad;
+  --bg:#f0f2ff;--white:#fff;
+  --text:#1a1a2e;--muted:#888;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);}
+
+.navbar{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:12px 28px;position:sticky;top:0;z-index:1000;gap:10px;flex-wrap:wrap;box-shadow:0 2px 20px rgba(0,0,0,0.5);}
+.logo{font-size:1.3rem;font-weight:800;text-decoration:none;color:#fff;}
+.logo span{color:var(--gold);}
+.nav-center{display:flex;align-items:center;gap:4px;}
+.nav-center a{text-decoration:none;color:#ccc;font-weight:600;font-size:.82rem;padding:6px 12px;border-radius:8px;transition:.25s;}
+.nav-center a:hover,.nav-center a.active{color:var(--gold);background:#ffffff12;}
+.nav-right{display:flex;align-items:center;gap:10px;}
+.bell-wrap{position:relative;}
+.bell-btn{background:none;border:none;color:#ccc;font-size:1.2rem;cursor:pointer;padding:6px;border-radius:8px;}
+.bell-btn:hover{color:var(--gold);}
+.bell-badge{position:absolute;top:2px;right:2px;background:#e74c3c;color:#fff;font-size:.55rem;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--navy);}
+.notif-drop{display:none;position:absolute;right:0;top:calc(100%+8px);background:var(--navy);border-radius:16px;width:300px;box-shadow:0 12px 36px rgba(0,0,0,.5);overflow:hidden;z-index:500;border:1px solid #ffffff18;}
+.notif-drop.show{display:block;}
+.notif-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff15;}
+.notif-hd span{font-size:.8rem;font-weight:700;color:#fff;}
+.notif-hd button{background:none;border:none;color:var(--gold);font-size:.7rem;cursor:pointer;}
+.notif-list{max-height:280px;overflow-y:auto;}
+.notif-item{padding:11px 16px;border-bottom:1px solid #ffffff0a;}
+.notif-item.unread{background:#6c63ff12;}
+.notif-msg{font-size:.76rem;color:#ddd;line-height:1.4;}
+.notif-time{font-size:.65rem;color:#666;margin-top:3px;}
+.notif-empty{padding:24px;text-align:center;color:#666;font-size:.8rem;}
+.user-area{position:relative;}
+.login-btn{padding:8px 20px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:25px;cursor:pointer;font-weight:700;font-size:.83rem;color:var(--navy);font-family:inherit;}
+.user-pill{display:none;align-items:center;gap:8px;cursor:pointer;padding:5px 12px 5px 5px;border-radius:25px;background:#ffffff15;border:1px solid #ffffff20;}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:var(--navy);}
+.user-name{font-size:.78rem;font-weight:600;color:#fff;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-drop{display:none;position:absolute;right:0;top:calc(100%+8px);background:var(--navy);border-radius:14px;min-width:180px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:500;border:1px solid #ffffff18;}
+.user-drop.show{display:block;}
+.user-drop a,.user-drop button{display:block;width:100%;padding:10px 16px;color:#ddd;text-decoration:none;font-size:.82rem;background:none;border:none;text-align:left;cursor:pointer;font-family:inherit;transition:.2s;}
+.user-drop a:hover,.user-drop button:hover{background:#ffffff15;color:var(--gold);}
+.user-drop .divider{height:1px;background:#ffffff12;margin:4px 0;}
+.logout-btn{color:#ff6b6b !important;}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:24px;padding:32px 28px;width:380px;max-width:95vw;position:relative;}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:#aaa;}
+.modal-logo{text-align:center;margin-bottom:20px;}
+.tab-row{display:flex;background:#f0f2ff;border-radius:12px;padding:4px;margin-bottom:22px;gap:4px;}
+.tab-btn{flex:1;padding:9px;border:none;border-radius:9px;font-size:.85rem;font-weight:700;cursor:pointer;background:none;color:#888;font-family:inherit;}
+.tab-btn.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:.72rem;font-weight:700;color:#777;margin-bottom:5px;text-transform:uppercase;}
+.fg input{width:100%;padding:11px 14px;border:1.5px solid #e8e8f0;border-radius:12px;font-size:.87rem;outline:none;font-family:inherit;}
+.fg input:focus{border-color:var(--purple);}
+.modal-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--navy),var(--navy2));border:none;border-radius:14px;color:var(--gold);font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;}
+.modal-btn:disabled{opacity:.6;cursor:not-allowed;}
+.modal-btn .spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:8px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-err{font-size:.75rem;color:#e74c3c;text-align:center;margin-top:8px;min-height:18px;}
+.modal-success{font-size:.75rem;color:#27ae60;text-align:center;margin-top:8px;min-height:18px;}
+
+.toast{position:fixed;bottom:22px;right:18px;background:var(--navy);color:var(--gold);padding:12px 20px;border-radius:14px;font-size:.83rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;opacity:0;transform:translateY(16px);transition:all .3s;pointer-events:none;max-width:300px;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* NOT LOGGED IN */
+.login-prompt{text-align:center;padding:80px 24px;}
+.login-prompt .icon{font-size:4rem;margin-bottom:16px;}
+.login-prompt h2{font-size:1.5rem;font-weight:800;color:var(--navy);margin-bottom:8px;}
+.login-prompt p{color:var(--muted);font-size:.9rem;margin-bottom:24px;}
+.btn-gold{padding:13px 30px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);font-weight:800;border-radius:30px;border:none;cursor:pointer;font-size:.92rem;font-family:inherit;}
+
+/* PROFILE PAGE */
+.profile-wrap{max-width:900px;margin:28px auto;padding:0 20px;display:grid;gap:20px;}
+
+/* COVER + AVATAR */
+.profile-hero{background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:24px;overflow:hidden;position:relative;}
+.cover-bg{height:140px;background:linear-gradient(135deg,#302b63,#24243e,#1a1a2e);position:relative;}
+.cover-bg::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.profile-info{padding:0 24px 24px;position:relative;}
+.big-avatar{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:var(--navy);border:4px solid #fff;position:absolute;top:-44px;left:24px;overflow:hidden;}
+.big-avatar img{width:100%;height:100%;object-fit:cover;}
+.profile-actions{display:flex;justify-content:flex-end;padding-top:12px;gap:8px;}
+.edit-btn{padding:8px 20px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:20px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s;}
+.edit-btn:hover{background:rgba(255,255,255,.2);}
+.complete-btn{padding:8px 20px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);border:none;border-radius:20px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;}
+.profile-main-info{margin-top:52px;}
+.profile-name{font-size:1.5rem;font-weight:800;color:#fff;margin-bottom:4px;}
+.profile-tagline{font-size:.85rem;color:#aaa;margin-bottom:12px;}
+.profile-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.ptag{padding:4px 12px;border-radius:10px;font-size:.72rem;font-weight:700;}
+.ptag-arrear{background:rgba(72,207,173,.15);color:var(--teal);border:1px solid rgba(72,207,173,.3);}
+.ptag-year{background:rgba(255,204,0,.1);color:var(--gold);border:1px solid rgba(255,204,0,.2);}
+.ptag-degree{background:rgba(108,99,255,.15);color:#a8a4ff;}
+
+/* CARDS */
+.card{background:#fff;border-radius:20px;padding:22px 24px;border:1.5px solid #e8eeff;}
+.card-title{font-size:.72rem;font-weight:800;color:#999;text-transform:uppercase;letter-spacing:.6px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.card-edit{padding:4px 12px;border:1.5px solid #e8eeff;border-radius:10px;font-size:.7rem;font-weight:600;color:var(--purple);cursor:pointer;background:none;font-family:inherit;}
+.card-edit:hover{background:#f0f0ff;}
+
+/* INFO GRID */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.info-item{}
+.info-label{font-size:.68rem;color:#aaa;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;}
+.info-value{font-size:.88rem;font-weight:600;color:var(--text);}
+
+/* SKILLS */
+.skills-display{display:flex;flex-wrap:wrap;gap:8px;}
+.skill-chip{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold);padding:6px 14px;border-radius:20px;font-size:.75rem;font-weight:600;}
+.no-data{color:#bbb;font-size:.82rem;font-style:italic;}
+
+/* PROGRESS / COMPLETION */
+.completion-bar-wrap{background:#f0f2ff;border-radius:8px;height:8px;overflow:hidden;margin-bottom:8px;}
+.completion-bar{height:100%;background:linear-gradient(90deg,var(--purple),var(--teal));border-radius:8px;transition:width .5s;}
+.completion-label{display:flex;justify-content:space-between;font-size:.72rem;color:#aaa;}
+
+/* APPLICATIONS */
+.app-list{display:flex;flex-direction:column;gap:10px;}
+.app-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#f8f9ff;border-radius:14px;border:1.5px solid #e8eeff;}
+.app-info h4{font-size:.85rem;font-weight:700;color:var(--navy);margin-bottom:2px;}
+.app-info p{font-size:.72rem;color:var(--muted);}
+.app-status{padding:5px 12px;border-radius:10px;font-size:.68rem;font-weight:700;}
+.status-applied{background:#f0f0ff;color:var(--purple);}
+.status-review{background:rgba(255,204,0,.1);color:#b8860b;}
+.status-shortlisted{background:rgba(72,207,173,.1);color:#1a9e7f;}
+.status-rejected{background:#fff0f0;color:#e74c3c;}
+
+/* EDIT MODAL */
+.edit-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:3000;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px;}
+.edit-modal.show{display:flex;}
+.edit-box{background:#fff;border-radius:24px;width:520px;max-width:100%;max-height:90vh;overflow-y:auto;}
+.edit-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:20px 24px;border-radius:24px 24px 0 0;color:#fff;display:flex;justify-content:space-between;align-items:center;}
+.edit-header h3{font-size:1rem;font-weight:800;}
+.edit-close{background:none;border:none;color:#aaa;font-size:1.2rem;cursor:pointer;}
+.edit-body{padding:24px;}
+.efg{margin-bottom:16px;}
+.efg label{display:block;font-size:.72rem;font-weight:700;color:#666;margin-bottom:5px;text-transform:uppercase;}
+.efg input,.efg select,.efg textarea{width:100%;padding:11px 14px;border:1.5px solid #e8e8f0;border-radius:12px;font-size:.85rem;outline:none;font-family:inherit;}
+.efg input:focus,.efg select:focus{border-color:var(--purple);}
+.edit-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.save-edit-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--purple),var(--teal));border:none;border-radius:14px;color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.stat-box{background:#fff;border-radius:16px;padding:18px;text-align:center;border:1.5px solid #e8eeff;}
+.stat-num{font-size:1.8rem;font-weight:800;color:var(--navy);line-height:1;}
+.stat-label{font-size:.7rem;color:var(--muted);margin-top:4px;}
+
+/* MATCHED JOBS */
+.match-list{display:flex;flex-direction:column;gap:10px;}
+.match-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#f8f9ff;border-radius:14px;cursor:pointer;transition:.2s;border:1.5px solid transparent;}
+.match-item:hover{background:#f0f0ff;border-color:var(--purple);}
+.match-info h4{font-size:.85rem;font-weight:700;color:var(--navy);margin-bottom:2px;}
+.match-info p{font-size:.72rem;color:var(--muted);}
+.match-score{padding:5px 12px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;border-radius:10px;font-size:.68rem;font-weight:800;}
+
+/* TWO COL GRID */
+.two-col-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+
+/* ═══ MOBILE RESPONSIVE ═══ */
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;background:none;border:none;}
+.hamburger span{display:block;width:22px;height:2px;background:#fff;border-radius:2px;transition:.3s;}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+.mobile-nav{display:none;position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(26,26,46,.97);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+.mobile-nav.show{display:flex;}
+.mobile-nav a{text-decoration:none;color:#fff;font-weight:700;font-size:1.15rem;padding:14px 32px;border-radius:14px;transition:.2s;width:220px;text-align:center;}
+.mobile-nav a:hover,.mobile-nav a.active{background:#ffffff12;color:var(--gold);}
+@media(max-width:768px){
+  .navbar{padding:10px 14px;flex-wrap:nowrap;}
+  .nav-center{display:none;}
+  .hamburger{display:flex;}
+  .profile-wrap{padding:0 14px;margin:18px auto;}
+  .info-grid{grid-template-columns:1fr;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .two-col-grid{grid-template-columns:1fr;}
+  .edit-box{border-radius:18px 18px 0 0;max-height:92vh;}
+  .edit-modal{align-items:flex-end;padding:0;}
+  .notif-drop{width:260px;right:-30px;}
+  .profile-info{padding:0 16px 20px;}
+  .big-avatar{left:16px;}
+  .cover-bg{height:120px;}
+  .profile-actions{gap:6px;}
+  .edit-btn,.complete-btn{padding:7px 14px;font-size:.75rem;}
+}
+@media(max-width:480px){
+  .navbar{padding:8px 10px;}
+  .login-btn{padding:6px 12px;font-size:.75rem;}
+  .big-avatar{width:72px;height:72px;top:-36px;font-size:1.6rem;}
+  .profile-main-info{margin-top:44px;}
+  .profile-name{font-size:1.2rem;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .card{padding:18px 16px;}
+  .app-item{flex-direction:column;align-items:flex-start;gap:8px;}
+  .match-item{flex-direction:column;align-items:flex-start;gap:8px;}
+  .profile-tags{gap:6px;}
+  .ptag{font-size:.68rem;padding:3px 10px;}
+  .stat-num{font-size:1.4rem;}
+  .completion-label{flex-direction:column;gap:4px;}
+  .card-title{font-size:.68rem;flex-wrap:wrap;gap:6px;}
+  .edit-body{padding:16px;}
+  .edit-form-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<nav class="navbar">
+  <a class="logo" href="index.html"><span>Skills</span>Matter</a>
+  <div class="nav-center">
+    <a href="index.html">🏠 <span>Home</span></a>
+    <a href="company.html">🏢 <span>Companies</span></a>
+    <a href="jobs.html">💼 <span>Jobs</span></a>
+    <a href="profile.html" class="active">👤 <span>Profile</span></a>
+  </div>
+  <div class="nav-right">
+    <div class="bell-wrap" id="bellWrap">
+      <button class="bell-btn" onclick="toggleNotif(event)">🔔
+        <span class="bell-badge" id="bellBadge" style="display:none;">0</span>
+      </button>
+      <div class="notif-drop" id="notifDrop">
+        <div class="notif-hd"><span>Notifications</span><button onclick="markAllRead()">Mark all read</button></div>
+        <div class="notif-list" id="notifList"></div>
+      </div>
+    </div>
+    <div class="user-area" id="userArea">
+      <button class="login-btn" id="loginBtn" onclick="openLoginModal()">Login / Register</button>
+      <div class="user-pill" id="userPill" onclick="toggleUserDrop(event)">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span class="user-name" id="userNameDisplay">User</span>
+        <span style="color:#aaa;font-size:.7rem;">▾</span>
+      </div>
+      <div class="user-drop" id="userDrop">
+        <a href="profile.html">👤 View Profile</a>
+        <a href="jobs.html">💼 My Jobs</a>
+        <div class="divider"></div>
+        <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMobileNav()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Mobile nav drawer -->
+<div class="mobile-nav" id="mobileNav">
+  <a href="index.html" onclick="toggleMobileNav()">🏠 Home</a>
+  <a href="company.html" onclick="toggleMobileNav()">🏢 Companies</a>
+  <a href="jobs.html" onclick="toggleMobileNav()">💼 Jobs</a>
+  <a href="profile.html" class="active" onclick="toggleMobileNav()">👤 Profile</a>
+</div>
+
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeLoginModal()">✕</button>
+    <div class="modal-logo"><span class="logo"><span>Skills</span>Matter</span></div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button class="tab-btn" id="tabReg" onclick="switchTab('reg')">Register</button>
+    </div>
+    <div id="formLogin">
+      <div class="fg"><label>Email</label><input type="email" id="lEmail" placeholder="your@email.com"></div>
+      <div class="fg"><label>Password</label><input type="password" id="lPass" placeholder="••••••••"></div>
+      <button class="modal-btn" id="loginSubmitBtn" onclick="doLogin()">Login →</button>
+      <p class="modal-err" id="loginErr"></p>
+    </div>
+    <div id="formReg" style="display:none;">
+      <div class="fg"><label>Full Name</label><input type="text" id="rName" placeholder="Your full name"></div>
+      <div class="fg"><label>Email</label><input type="email" id="rEmail" placeholder="your@email.com"></div>
+      <div class="fg"><label>Password</label><input type="password" id="rPass" placeholder="Min 6 characters"></div>
+      <button class="modal-btn" id="regSubmitBtn" onclick="doRegister()">Create Account →</button>
+      <p class="modal-err" id="regErr"></p>
+      <p class="modal-success" id="regSuccess"></p>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="edit-modal" id="editModal">
+  <div class="edit-box">
+    <div class="edit-header">
+      <h3>✏️ Edit Profile</h3>
+      <button class="edit-close" onclick="closeEdit()">✕</button>
+    </div>
+    <div class="edit-body">
+      <div class="edit-form-grid">
+        <div class="efg" style="grid-column:1/-1;"><label>Full Name</label><input type="text" id="eName" placeholder="Your full name"></div>
+        <div class="efg" style="grid-column:1/-1;"><label>Bio / Headline</label><input type="text" id="eBio" placeholder="Eg: CSE Final Year | Python | React Developer"></div>
+        <div class="efg"><label>Phone</label><input type="tel" id="ePhone" placeholder="+91 9876543210"></div>
+        <div class="efg"><label>College</label><input type="text" id="eCollege" placeholder="College name"></div>
+        <div class="efg"><label>Branch / Dept</label><input type="text" id="eBranch" placeholder="CSE / ECE / Mech..."></div>
+        <div class="efg"><label>CGPA</label><input type="number" id="eCgpa" placeholder="7.5" step="0.1"></div>
+        <div class="efg"><label>Grad Year</label><input type="number" id="eGradYear" placeholder="2026"></div>
+        <div class="efg"><label>Active Arrears</label><input type="number" id="eArrears" placeholder="0" min="0"></div>
+        <div class="efg" style="grid-column:1/-1;"><label>Skills (comma separated)</label><input type="text" id="eSkills" placeholder="Python, React, SQL, Java..."></div>
+        <div class="efg"><label>LinkedIn URL</label><input type="url" id="eLinkedin" placeholder="linkedin.com/in/username"></div>
+        <div class="efg"><label>GitHub URL</label><input type="url" id="eGithub" placeholder="github.com/username"></div>
+        <div class="efg" style="grid-column:1/-1;"><label>Portfolio URL</label><input type="url" id="ePortfolio" placeholder="yourportfolio.com"></div>
+      </div>
+      <button class="save-edit-btn" onclick="saveProfile()">💾 Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="loginPrompt" class="login-prompt" style="display:none;">
+  <div class="icon">👤</div>
+  <h2>Login to View Your Profile</h2>
+  <p>Create your profile to get matched with arrear-friendly jobs!</p>
+  <button class="btn-gold" onclick="openLoginModal()">Login / Register →</button>
+</div>
+
+<div id="profileContent" style="display:none;">
+  <div class="profile-wrap">
+
+    <!-- HERO CARD -->
+    <div class="profile-hero">
+      <div class="cover-bg"></div>
+      <div class="profile-info">
+        <div class="big-avatar" id="bigAvatar">?</div>
+        <div class="profile-actions">
+          <button class="edit-btn" onclick="openEdit()">✏️ Edit Profile</button>
+          <button class="complete-btn" onclick="window.location.href='student-register.html'">+ Complete Profile</button>
+        </div>
+        <div class="profile-main-info">
+          <div class="profile-name" id="profileName">Loading...</div>
+          <div class="profile-tagline" id="profileTagline">Add a bio to stand out!</div>
+          <div class="profile-tags">
+            <span class="ptag ptag-arrear" id="arrearTag">0 Arrears</span>
+            <span class="ptag ptag-year" id="yearTag">Year</span>
+            <span class="ptag ptag-degree" id="degreeTag">CSE</span>
+          </div>
+          <div style="font-size:.78rem;color:#aaa;display:flex;gap:16px;flex-wrap:wrap;" id="profileLinks"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="statApps">0</div>
+        <div class="stat-label">Applications Sent</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statMatches">0</div>
+        <div class="stat-label">Job Matches</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statViews">-</div>
+        <div class="stat-label">Profile Views</div>
+      </div>
+    </div>
+
+    <!-- PROFILE COMPLETION -->
+    <div class="card">
+      <div class="card-title">Profile Completion</div>
+      <div class="completion-bar-wrap">
+        <div class="completion-bar" id="completionBar" style="width:0%"></div>
+      </div>
+      <div class="completion-label">
+        <span id="completionTips">Add skills, college & more to get better matches</span>
+        <span id="completionPct" style="font-weight:700;color:var(--purple);">0%</span>
+      </div>
+    </div>
+
+    <!-- TWO COLS -->
+    <div class="two-col-grid">
+      <!-- ACADEMIC INFO -->
+      <div class="card">
+        <div class="card-title">Academic Info <button class="card-edit" onclick="openEdit()">Edit</button></div>
+        <div class="info-grid" id="academicInfo">
+          <div class="info-item"><div class="info-label">College</div><div class="info-value" id="infoCollege">—</div></div>
+          <div class="info-item"><div class="info-label">Branch</div><div class="info-value" id="infoBranch">—</div></div>
+          <div class="info-item"><div class="info-label">CGPA</div><div class="info-value" id="infoCgpa">—</div></div>
+          <div class="info-item"><div class="info-label">Grad Year</div><div class="info-value" id="infoGradYear">—</div></div>
+          <div class="info-item"><div class="info-label">Active Arrears</div><div class="info-value" id="infoArrears" style="color:var(--teal);font-weight:800;">0</div></div>
+          <div class="info-item"><div class="info-label">Phone</div><div class="info-value" id="infoPhone">—</div></div>
+        </div>
+      </div>
+
+      <!-- SKILLS -->
+      <div class="card">
+        <div class="card-title">My Skills <button class="card-edit" onclick="openEdit()">Edit</button></div>
+        <div class="skills-display" id="skillsDisplay">
+          <span class="no-data">No skills added yet. Add skills to get job matches!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCHED JOBS -->
+    <div class="card">
+      <div class="card-title">🎯 Jobs Matched to Your Profile
+        <a href="jobs.html" style="font-size:.75rem;font-weight:700;color:var(--purple);text-decoration:none;">See all →</a>
+      </div>
+      <div class="match-list" id="matchedJobs">
+        <span class="no-data">Complete your profile to see job matches!</span>
+      </div>
+    </div>
+
+    <!-- APPLICATIONS -->
+    <div class="card">
+      <div class="card-title">📋 My Applications
+        <a href="jobs.html" style="font-size:.75rem;font-weight:700;color:var(--purple);text-decoration:none;">Find More →</a>
+      </div>
+      <div class="app-list" id="appList">
+        <span class="no-data">You haven't applied to any jobs yet.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = 'https://wgvpuwdsbannpchbpmfc.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndndnB1d2RzYmFubnBjaGJwbWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MTk1OTYsImV4cCI6MjA5MjA5NTU5Nn0.8HqKW-IDCgNoOa9Q0p_o-D0zcklkmwHp6DaL3RSapac';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+let currentUser = null;
+let profileData = {};
+
+const SAMPLE_JOBS = [
+  { id:1, title:'Junior Python Developer', company:'Zoho Corporation', arrear_limit:10, skills:['Python','SQL'] },
+  { id:2, title:'React Frontend Developer', company:'OrangeMantra', arrear_limit:12, skills:['React','JavaScript'] },
+  { id:7, title:'Java Developer Fresher', company:'Cognizant GenC', arrear_limit:6, skills:['Java','SQL'] },
+  { id:3, title:'Software Trainee', company:'Infosys BPM', arrear_limit:5, skills:['Java','Communication'] },
+  { id:5, title:'Customer Support Executive', company:'Concentrix', arrear_limit:20, skills:['Communication'] },
+];
+
+async function init() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session && session.user.email_confirmed_at) {
+      currentUser = session.user;
+      showUserPill(session.user);
+      await loadProfile();
+      await loadNotifications();
+    } else if (session && !session.user.email_confirmed_at) {
+      await sb.auth.signOut();
+      showLoginPrompt();
+    } else {
+      showLoginPrompt();
+    }
+  } catch(e) { showLoginPrompt(); }
+
+  sb.auth.onAuthStateChange(async (event, session) => {
+    const user = session?.user || null;
+    if (user && !user.email_confirmed_at) {
+      await sb.auth.signOut();
+      showLoginPrompt();
+      showToast('📧 Please confirm your email first!');
+      return;
+    }
+    currentUser = user;
+    if (currentUser) { showUserPill(currentUser); loadProfile(); loadNotifications(); }
+    else showLoginPrompt();
+  });
+}
+
+function showLoginPrompt() {
+  document.getElementById('loginPrompt').style.display = 'block';
+  document.getElementById('profileContent').style.display = 'none';
+}
+
+async function loadProfile() {
+  document.getElementById('loginPrompt').style.display = 'none';
+  document.getElementById('profileContent').style.display = 'block';
+
+  const name = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+
+  // Try to load from student_profiles
+  try {
+    const { data } = await sb.from('student_profiles').select('*').eq('user_id', currentUser.id).single();
+    if (data) {
+      profileData = { ...data, name, email: currentUser.email };
+    } else {
+      profileData = { name, email: currentUser.email };
+    }
+  } catch(e) {
+    profileData = { name, email: currentUser.email };
+  }
+
+  // Also check localStorage for offline-mode data
+  try {
+    const stored = JSON.parse(localStorage.getItem('smProfile') || '{}');
+    profileData = { ...stored, ...profileData };
+  } catch(e) {}
+
+  renderProfile();
+  await loadApplications();
+}
+
+function renderProfile() {
+  const p = profileData;
+  const name = p.name || 'Student';
+  const arrears = p.arrears ?? p.active_arrears ?? 0;
+  const skills = Array.isArray(p.skills) ? p.skills : (p.skills ? p.skills.split(',').map(s=>s.trim()) : []);
+
+  document.getElementById('bigAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('profileName').textContent = name;
+  document.getElementById('profileTagline').textContent = p.bio || p.headline || (skills.length ? `${skills.slice(0,3).join(' • ')} Developer` : 'Add a bio to stand out!');
+  document.getElementById('arrearTag').textContent = arrears === 0 ? '✅ No Arrears' : `⚠ ${arrears} Arrear${arrears>1?'s':''}`;
+  document.getElementById('yearTag').textContent = p.current_year ? `Year ${p.current_year}` : 'Student';
+  document.getElementById('degreeTag').textContent = p.branch || p.degree || 'Engineering';
+
+  // Academic info
+  document.getElementById('infoCollege').textContent = p.college || '—';
+  document.getElementById('infoBranch').textContent = p.branch || '—';
+  document.getElementById('infoCgpa').textContent = p.cgpa || '—';
+  document.getElementById('infoGradYear').textContent = p.graduation_year || p.grad_year || '—';
+  document.getElementById('infoArrears').textContent = arrears;
+  document.getElementById('infoPhone').textContent = p.phone || '—';
+
+  // Skills
+  const skillsEl = document.getElementById('skillsDisplay');
+  if (skills.length) skillsEl.innerHTML = skills.map(s => `<span class="skill-chip">${s}</span>`).join('');
+  else skillsEl.innerHTML = '<span class="no-data">No skills added yet.</span>';
+
+  // Links
+  const links = [];
+  if (p.linkedin_url) links.push(`<a href="${p.linkedin_url}" target="_blank" style="color:#0077b5;text-decoration:none;">💼 LinkedIn</a>`);
+  if (p.github_url) links.push(`<a href="${p.github_url}" target="_blank" style="color:#333;text-decoration:none;">🐙 GitHub</a>`);
+  if (p.portfolio_url) links.push(`<a href="${p.portfolio_url}" target="_blank" style="color:var(--purple);text-decoration:none;">🌐 Portfolio</a>`);
+  document.getElementById('profileLinks').innerHTML = links.join('<span style="color:#555;">•</span>') || '<span style="color:#777;">Add your LinkedIn, GitHub links</span>';
+
+  // Completion
+  const fields = [p.college, p.branch, p.cgpa, skills.length, p.phone, p.linkedin_url, p.bio, arrears !== undefined];
+  const done = fields.filter(Boolean).length;
+  const pct = Math.round((done / fields.length) * 100);
+  document.getElementById('completionBar').style.width = pct + '%';
+  document.getElementById('completionPct').textContent = pct + '%';
+  if (pct < 40) document.getElementById('completionTips').textContent = 'Add college, branch, skills to get matched!';
+  else if (pct < 70) document.getElementById('completionTips').textContent = 'Add LinkedIn and GitHub to stand out!';
+  else document.getElementById('completionTips').textContent = 'Great profile! Keep it updated 🎉';
+
+  // Matched jobs
+  const matchedEl = document.getElementById('matchedJobs');
+  if (skills.length) {
+    const matches = SAMPLE_JOBS.filter(j => j.skills.some(s => skills.map(sk=>sk.toLowerCase()).includes(s.toLowerCase())) && j.arrear_limit >= arrears).slice(0, 4);
+    if (matches.length) {
+      matchedEl.innerHTML = matches.map(j => `
+        <div class="match-item" onclick="window.location.href='jobs.html'">
+          <div class="match-info">
+            <h4>${j.title}</h4>
+            <p>${j.company} • Up to ${j.arrear_limit} arrears</p>
+          </div>
+          <span class="match-score">Good Match</span>
+        </div>`).join('');
+      document.getElementById('statMatches').textContent = matches.length + '+';
+    } else {
+      matchedEl.innerHTML = '<span class="no-data">No matches yet. Try adding more skills!</span>';
+    }
+  }
+}
+
+async function loadApplications() {
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from('applications').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(5);
+    document.getElementById('statApps').textContent = data?.length || 0;
+    const appList = document.getElementById('appList');
+    if (!data || !data.length) { appList.innerHTML = '<span class="no-data">You haven\'t applied to any jobs yet. <a href="jobs.html" style="color:var(--purple);">Browse Jobs →</a></span>'; return; }
+    appList.innerHTML = data.map(a => {
+      const statusMap = { applied: ['Applied', 'status-applied'], review: ['Under Review', 'status-review'], shortlisted: ['Shortlisted', 'status-shortlisted'], rejected: ['Not Selected', 'status-rejected'] };
+      const [label, cls] = statusMap[a.status] || ['Applied', 'status-applied'];
+      return `<div class="app-item">
+        <div class="app-info">
+          <h4>${a.job_title || 'Job'}</h4>
+          <p>${a.company || ''} • ${new Date(a.created_at).toLocaleDateString('en-IN', {day:'numeric',month:'short'})}</p>
+        </div>
+        <span class="app-status ${cls}">${label}</span>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    document.getElementById('appList').innerHTML = '<span class="no-data">Apply to jobs to see them here!</span>';
+  }
+}
+
+// EDIT MODAL
+function openEdit() {
+  const p = profileData;
+  const skills = Array.isArray(p.skills) ? p.skills.join(', ') : (p.skills || '');
+  document.getElementById('eName').value = p.name || '';
+  document.getElementById('eBio').value = p.bio || p.headline || '';
+  document.getElementById('ePhone').value = p.phone || '';
+  document.getElementById('eCollege').value = p.college || '';
+  document.getElementById('eBranch').value = p.branch || '';
+  document.getElementById('eCgpa').value = p.cgpa || '';
+  document.getElementById('eGradYear').value = p.graduation_year || p.grad_year || '';
+  document.getElementById('eArrears').value = p.arrears ?? p.active_arrears ?? '';
+  document.getElementById('eSkills').value = skills;
+  document.getElementById('eLinkedin').value = p.linkedin_url || '';
+  document.getElementById('eGithub').value = p.github_url || '';
+  document.getElementById('ePortfolio').value = p.portfolio_url || '';
+  document.getElementById('editModal').classList.add('show');
+}
+function closeEdit() { document.getElementById('editModal').classList.remove('show'); }
+
+async function saveProfile() {
+  const skillsRaw = document.getElementById('eSkills').value;
+  const skills = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+  const updated = {
+    name: document.getElementById('eName').value.trim(),
+    bio: document.getElementById('eBio').value.trim(),
+    phone: document.getElementById('ePhone').value.trim(),
+    college: document.getElementById('eCollege').value.trim(),
+    branch: document.getElementById('eBranch').value.trim(),
+    cgpa: document.getElementById('eCgpa').value || null,
+    graduation_year: document.getElementById('eGradYear').value || null,
+    arrears: parseInt(document.getElementById('eArrears').value) || 0,
+    skills,
+    linkedin_url: document.getElementById('eLinkedin').value.trim(),
+    github_url: document.getElementById('eGithub').value.trim(),
+    portfolio_url: document.getElementById('ePortfolio').value.trim(),
+  };
+
+  profileData = { ...profileData, ...updated };
+  localStorage.setItem('smProfile', JSON.stringify(profileData));
+
+  if (currentUser) {
+    try {
+      const { error } = await sb.from('student_profiles').upsert({
+        user_id: currentUser.id,
+        ...updated,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+      if (error) console.warn('Profile save warning:', error.message);
+    } catch(e) {
+      console.warn('Profile save error:', e);
+    }
+  }
+
+  renderProfile();
+  closeEdit();
+  showToast('✅ Profile saved!');
+}
+
+// ── Auth ──
+function showUserPill(user) {
+  const name = user.user_metadata?.full_name || user.email.split('@')[0];
+  document.getElementById('loginBtn').style.display = 'none';
+  document.getElementById('userPill').style.display = 'flex';
+  document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('userNameDisplay').textContent = name.split(' ')[0];
+}
+function showLoginBtn() { document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userPill').style.display = 'none'; showLoginPrompt(); }
+function openLoginModal() { document.getElementById('loginModal').classList.add('show'); }
+function closeLoginModal() { document.getElementById('loginModal').classList.remove('show'); }
+function switchTab(t) {
+  document.getElementById('formLogin').style.display = t==='login' ? 'block' : 'none';
+  document.getElementById('formReg').style.display = t==='reg' ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active', t==='login');
+  document.getElementById('tabReg').classList.toggle('active', t==='reg');
+}
+async function doLogin() {
+  const btn = document.getElementById('loginSubmitBtn');
+  btn.disabled = true; btn.innerHTML = 'Logging in... <span class="spinner"></span>';
+  const email = document.getElementById('lEmail').value.trim();
+  const pass = document.getElementById('lPass').value;
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) { document.getElementById('loginErr').textContent = error.message; }
+  else { closeLoginModal(); showToast('✅ Logged in!'); }
+  btn.disabled = false; btn.textContent = 'Login →';
+}
+async function doRegister() {
+  const btn = document.getElementById('regSubmitBtn');
+  btn.disabled = true; btn.innerHTML = 'Creating... <span class="spinner"></span>';
+  const name = document.getElementById('rName').value.trim();
+  const email = document.getElementById('rEmail').value.trim();
+  const pass = document.getElementById('rPass').value;
+  if (pass.length < 6) { document.getElementById('regErr').textContent = 'Password min 6 chars!'; btn.disabled = false; btn.textContent = 'Create Account →'; return; }
+  const _redirectUrl = window.location.origin + window.location.pathname.replace(/[^\/]*$/, '') + 'email-confirmed.html';
+  const { data: _rd, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: name }, emailRedirectTo: _redirectUrl } });
+  if (error) {
+    document.getElementById('regErr').textContent = error.message;
+  } else if (_rd?.user && _rd?.session) {
+    closeLoginModal(); showToast('🎉 Welcome, ' + name + '!');
+  } else {
+    document.getElementById('regSuccess').innerHTML = '<div style="background:#e8f8f0;border:1.5px solid #27ae60;border-radius:10px;padding:12px;font-size:.78rem;color:#1a7a45;line-height:1.7;"><b>📧 Verification Email Sent!</b><br>Check your Inbox/Spam for <b>' + email + '</b><br>Click the confirm link → Come back and Login ✅</div>';
+    setTimeout(() => switchTab('login'), 5000);
+  }
+  btn.disabled = false; btn.textContent = 'Create Account →';
+}
+async function logout() { await sb.auth.signOut(); document.getElementById('userDrop').classList.remove('show'); showToast('👋 Logged out!'); }
+function toggleUserDrop(e) { e.stopPropagation(); document.getElementById('userDrop').classList.toggle('show'); }
+
+async function loadNotifications() {
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from('notifications').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+    if (data) { renderNotifs(data); updateBellBadge(data); }
+  } catch(e) {}
+}
+function renderNotifs(notifs) {
+  const list = document.getElementById('notifList');
+  if (!notifs.length) { list.innerHTML = '<div class="notif-empty">No notifications yet 🔕</div>'; return; }
+  list.innerHTML = notifs.map(n => `<div class="notif-item ${n.is_read?'':'unread'}"><div class="notif-msg">${n.message}</div><div class="notif-time">${timeAgo(new Date(n.created_at).getTime())}</div></div>`).join('');
+}
+function updateBellBadge(notifs) {
+  const unread = notifs.filter(n => !n.is_read).length;
+  const badge = document.getElementById('bellBadge');
+  if (unread > 0) { badge.style.display = 'flex'; badge.textContent = unread > 9 ? '9+' : unread; }
+  else badge.style.display = 'none';
+}
+async function markAllRead() {
+  if (!currentUser) return;
+  try {
+    await sb.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id);
+  } catch(e) {}
+  await loadNotifications();
+}
+function toggleNotif(e) { e.stopPropagation(); document.getElementById('notifDrop').classList.toggle('show'); document.getElementById('userDrop').classList.remove('show'); setTimeout(markAllRead, 1500); }
+function timeAgo(ts) { const d=(Date.now()-ts)/1000; if(d<60)return'just now'; if(d<3600)return Math.floor(d/60)+'m ago'; if(d<86400)return Math.floor(d/3600)+'h ago'; return Math.floor(d/86400)+'d ago'; }
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3200); }
+
+function toggleMobileNav() {
+  document.getElementById('hamburger').classList.toggle('open');
+  document.getElementById('mobileNav').classList.toggle('show');
+  document.body.style.overflow = document.getElementById('mobileNav').classList.contains('show') ? 'hidden' : '';
+}
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('bellWrap').contains(e.target)) document.getElementById('notifDrop').classList.remove('show');
+  if (!document.getElementById('userArea').contains(e.target)) document.getElementById('userDrop').classList.remove('show');
+  if (e.target === document.getElementById('loginModal')) closeLoginModal();
+  if (e.target === document.getElementById('editModal')) closeEdit();
+});
+
+init();
+</script>
+</body>
+</html>

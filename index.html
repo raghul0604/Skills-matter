@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillsMatter — Arrear-Friendly Jobs for Indian Students</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e;--navy2:#0f3460;--navy3:#16213e;
+  --gold:#ffcc00;--gold2:#ff9900;
+  --purple:#6c63ff;--teal:#48cfad;
+  --bg:#f0f2ff;--white:#fff;
+  --text:#1a1a2e;--muted:#888;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);overflow-x:hidden;color:var(--text);}
+
+/* ═══ NAVBAR ═══ */
+.navbar{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:12px 24px;position:sticky;top:0;z-index:1000;gap:10px;box-shadow:0 2px 20px rgba(0,0,0,0.5);}
+.logo{font-size:1.2rem;font-weight:800;letter-spacing:1px;text-decoration:none;color:#fff;flex-shrink:0;}
+.logo span{color:var(--gold);}
+.nav-center{display:flex;align-items:center;gap:2px;}
+.nav-center a{text-decoration:none;color:#ccc;font-weight:600;font-size:0.8rem;padding:6px 10px;border-radius:8px;transition:.25s;white-space:nowrap;}
+.nav-center a:hover,.nav-center a.active{color:var(--gold);background:#ffffff12;}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+
+/* Hamburger */
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;background:none;border:none;}
+.hamburger span{display:block;width:22px;height:2px;background:#fff;border-radius:2px;transition:.3s;}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+/* Mobile nav drawer */
+.mobile-nav{display:none;position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(26,26,46,.97);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+.mobile-nav.show{display:flex;}
+.mobile-nav a{text-decoration:none;color:#fff;font-weight:700;font-size:1.15rem;padding:14px 32px;border-radius:14px;transition:.2s;width:220px;text-align:center;}
+.mobile-nav a:hover,.mobile-nav a.active{background:#ffffff12;color:var(--gold);}
+
+/* Bell */
+.bell-wrap{position:relative;cursor:pointer;}
+.bell-btn{background:none;border:none;color:#ccc;font-size:1.1rem;cursor:pointer;padding:6px;border-radius:8px;transition:.2s;}
+.bell-btn:hover{color:var(--gold);background:#ffffff12;}
+.bell-badge{position:absolute;top:2px;right:2px;background:#e74c3c;color:#fff;font-size:0.55rem;font-weight:700;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--navy);}
+.notif-drop{display:none;position:absolute;right:0;top:calc(100%+8px);background:var(--navy);border-radius:16px;width:280px;box-shadow:0 12px 36px rgba(0,0,0,0.5);overflow:hidden;z-index:500;border:1px solid #ffffff18;}
+.notif-drop.show{display:block;}
+.notif-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff15;}
+.notif-hd span{font-size:.8rem;font-weight:700;color:#fff;}
+.notif-hd button{background:none;border:none;color:var(--gold);font-size:.7rem;font-weight:600;cursor:pointer;}
+.notif-list{max-height:260px;overflow-y:auto;}
+.notif-item{padding:10px 16px;border-bottom:1px solid #ffffff0a;cursor:pointer;transition:.2s;}
+.notif-item:hover{background:#ffffff10;}
+.notif-item.unread{background:#6c63ff12;}
+.notif-msg{font-size:.75rem;color:#ddd;line-height:1.4;}
+.notif-time{font-size:.65rem;color:#666;margin-top:3px;}
+.notif-empty{padding:24px;text-align:center;color:#666;font-size:.8rem;}
+
+/* User */
+.user-area{position:relative;}
+.login-btn{padding:7px 16px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:25px;cursor:pointer;font-weight:700;font-size:.8rem;color:var(--navy);transition:.3s;font-family:inherit;white-space:nowrap;}
+.login-btn:hover{transform:scale(1.06);box-shadow:0 4px 16px rgba(255,153,0,.5);}
+.user-pill{display:none;align-items:center;gap:6px;cursor:pointer;padding:4px 10px 4px 4px;border-radius:25px;background:#ffffff15;border:1px solid #ffffff20;transition:.2s;}
+.user-pill:hover{background:#ffffff22;}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:var(--navy);}
+.user-name{font-size:.75rem;font-weight:600;color:#fff;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-drop{display:none;position:absolute;right:0;top:calc(100%+8px);background:var(--navy);border-radius:14px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.5);overflow:hidden;z-index:500;border:1px solid #ffffff18;}
+.user-drop.show{display:block;}
+.user-drop a,.user-drop button{display:block;width:100%;padding:10px 16px;color:#ddd;text-decoration:none;font-size:.8rem;background:none;border:none;text-align:left;cursor:pointer;font-family:inherit;transition:.2s;}
+.user-drop a:hover,.user-drop button:hover{background:#ffffff15;color:var(--gold);}
+.user-drop .divider{height:1px;background:#ffffff12;margin:4px 0;}
+.logout-btn{color:#ff6b6b !important;}
+@keyframes dropIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══ LOGIN MODAL ═══ */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:24px;padding:28px 24px;width:370px;max-width:100%;position:relative;}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:#aaa;}
+.modal-close:hover{color:#e74c3c;}
+.modal-logo{text-align:center;margin-bottom:20px;}
+.tab-row{display:flex;background:#f0f2ff;border-radius:12px;padding:4px;margin-bottom:20px;gap:4px;}
+.tab-btn{flex:1;padding:8px;border:none;border-radius:9px;font-size:.85rem;font-weight:700;cursor:pointer;background:none;color:#888;font-family:inherit;transition:.2s;}
+.tab-btn.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.fg{margin-bottom:12px;}
+.fg label{display:block;font-size:.7rem;font-weight:700;color:#777;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px;}
+.fg input{width:100%;padding:10px 14px;border:1.5px solid #e8e8f0;border-radius:12px;font-size:.87rem;color:var(--text);outline:none;transition:.25s;font-family:inherit;}
+.fg input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(108,99,255,.1);}
+.modal-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--navy),var(--navy2));border:none;border-radius:14px;color:var(--gold);font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.3s;margin-top:4px;}
+.modal-btn:hover{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);}
+.modal-btn:disabled{opacity:.6;cursor:not-allowed;}
+.modal-btn .spinner{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:8px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-err{font-size:.73rem;color:#e74c3c;text-align:center;margin-top:8px;min-height:18px;}
+.modal-success{font-size:.73rem;color:#27ae60;text-align:center;margin-top:8px;min-height:18px;}
+
+/* ═══ TOAST ═══ */
+.toast{position:fixed;bottom:20px;right:16px;background:var(--navy);color:var(--gold);padding:11px 18px;border-radius:14px;font-size:.82rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;opacity:0;transform:translateY(16px);transition:all .3s ease;pointer-events:none;max-width:280px;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ═══ HERO — CLEAN SLIDESHOW ═══ */
+.hero{position:relative;width:100%;height:460px;overflow:hidden;}
+.hero-slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease;}
+.hero-slide.active{opacity:1;}
+
+/* Clean dark gradient overlay + sharp image — NO blur */
+.slide-img{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;}
+.slide-overlay{position:absolute;inset:0;background:linear-gradient(160deg,rgba(15,12,41,0.78) 0%,rgba(26,26,46,0.65) 50%,rgba(15,52,96,0.55) 100%);}
+
+.hero-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;padding:20px;}
+.hero-text{text-align:center;color:#fff;max-width:580px;}
+.hero-badge{display:inline-block;background:rgba(255,204,0,.2);border:1px solid rgba(255,204,0,.5);color:var(--gold);padding:5px 14px;border-radius:20px;font-size:.7rem;font-weight:700;margin-bottom:14px;letter-spacing:.6px;}
+.hero-text h1{font-size:2.3rem;font-weight:800;text-shadow:0 2px 16px rgba(0,0,0,.4);line-height:1.2;margin-bottom:10px;}
+.hero-text h1 span{color:var(--gold);}
+.hero-text p{font-size:.95rem;color:rgba(255,255,255,.88);line-height:1.6;max-width:460px;margin:0 auto;}
+.hero-cta{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap;}
+.btn-gold{padding:12px 26px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);font-weight:800;border-radius:30px;text-decoration:none;font-size:.88rem;transition:.3s;border:none;cursor:pointer;font-family:inherit;display:inline-block;}
+.btn-gold:hover{transform:scale(1.07);box-shadow:0 8px 24px rgba(255,153,0,.45);}
+.btn-outline{padding:12px 26px;border:2px solid rgba(255,255,255,.8);color:#fff;font-weight:700;border-radius:30px;text-decoration:none;font-size:.88rem;transition:.3s;background:none;display:inline-block;}
+.btn-outline:hover{background:#fff;color:var(--navy);}
+
+.hero-dots{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;z-index:3;}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5);cursor:pointer;transition:.3s;}
+.dot.active{background:var(--gold);width:22px;border-radius:10px;}
+
+/* Stats bar */
+.stats-bar{background:var(--navy);padding:14px 24px;display:flex;justify-content:center;gap:0;flex-wrap:wrap;}
+.stat{text-align:center;padding:8px 24px;border-right:1px solid #ffffff15;flex:1;min-width:120px;}
+.stat:last-child{border-right:none;}
+.stat-num{font-size:1.3rem;font-weight:800;color:var(--gold);}
+.stat-label{font-size:.68rem;color:#aaa;margin-top:2px;}
+
+/* ═══ SECTIONS ═══ */
+.fade-in{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease;}
+.fade-in.visible{opacity:1;transform:translateY(0);}
+.section-pad{padding:56px 20px;text-align:center;}
+.sec-title{font-size:1.6rem;color:var(--navy);font-weight:800;margin-bottom:6px;}
+.sec-sub{color:var(--muted);font-size:.88rem;margin-bottom:32px;}
+.sec-title span{color:var(--purple);}
+
+/* Features */
+.features-bg{background:#fff;}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;max-width:900px;margin:0 auto;}
+.feat{background:#fff;border-radius:18px;padding:24px 18px;border:1.5px solid #e8eeff;position:relative;overflow:hidden;transition:all .35s ease;}
+.feat::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--purple),var(--teal));}
+.feat:hover{transform:translateY(-6px);box-shadow:0 14px 32px rgba(108,99,255,.14);border-color:var(--purple);}
+.feat-icon{font-size:2rem;margin-bottom:10px;display:block;}
+.feat h3{font-size:.95rem;color:var(--navy);font-weight:700;}
+.feat p{font-size:.76rem;color:var(--muted);margin-top:5px;line-height:1.55;}
+
+/* Categories */
+.cats-bg{background:var(--bg);}
+.cat-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:800px;margin:0 auto;}
+.cat{background:#fff;color:var(--purple);padding:10px 22px;border-radius:35px;font-weight:700;cursor:pointer;font-size:.85rem;transition:all .3s ease;border:1.5px solid #dde4ff;text-decoration:none;display:inline-block;}
+.cat:hover,.cat.active{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold);transform:scale(1.06);box-shadow:0 6px 18px rgba(26,26,46,.2);border-color:transparent;}
+
+/* How it works */
+.how-bg{background:#fff;}
+.steps{display:flex;flex-wrap:wrap;justify-content:center;gap:0;}
+.step{text-align:center;padding:18px 24px;flex:1;min-width:160px;max-width:210px;position:relative;}
+.step::after{content:'→';position:absolute;right:-8px;top:36px;font-size:1.3rem;color:#d0d0e0;font-weight:700;}
+.step:last-child::after{display:none;}
+.step-num{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;font-size:1.1rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 6px 16px rgba(108,99,255,.3);}
+.step h3{font-size:.9rem;font-weight:700;color:var(--navy);}
+.step p{font-size:.74rem;color:var(--muted);margin-top:4px;line-height:1.5;}
+
+/* Testimonials */
+.testi-bg{background:linear-gradient(135deg,var(--navy),var(--navy2));}
+.testi-bg .sec-title{color:var(--gold);}
+.testi-bg .sec-sub{color:#aaa;}
+.testi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;max-width:900px;margin:0 auto;}
+.testi{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px;text-align:left;transition:.3s;}
+.testi:hover{background:rgba(255,255,255,.1);transform:translateY(-4px);}
+.testi-text{font-size:.82rem;color:#ddd;line-height:1.65;font-style:italic;}
+.testi-author{display:flex;align-items:center;gap:10px;margin-top:14px;}
+.testi-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:800;color:var(--navy);flex-shrink:0;}
+.testi-info h4{font-size:.8rem;font-weight:700;color:#fff;}
+.testi-info p{font-size:.68rem;color:#aaa;}
+.arrear-ok{display:inline-block;background:rgba(72,207,173,.15);border:1px solid rgba(72,207,173,.3);color:var(--teal);padding:2px 8px;border-radius:10px;font-size:.63rem;font-weight:700;margin-top:3px;}
+
+/* CTA Banner */
+.cta-banner{background:linear-gradient(135deg,var(--purple),var(--teal));padding:48px 20px;text-align:center;}
+.cta-banner h2{font-size:1.7rem;color:#fff;font-weight:800;}
+.cta-banner p{color:rgba(255,255,255,.88);margin-top:8px;font-size:.9rem;}
+.cta-banner .btn-gold{margin-top:20px;display:inline-block;}
+
+/* ═══ FOOTER ═══ */
+.footer{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:28px 20px 14px;}
+.footer-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;border-bottom:1px solid #ffffff18;padding-bottom:20px;}
+.footer-brand .logo{color:#fff;font-size:1rem;text-decoration:none;}
+.footer-brand p{font-size:.72rem;color:#aaa;margin-top:6px;max-width:190px;line-height:1.6;}
+.footer-col h4{font-size:.74rem;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px;}
+.footer-col a{display:block;font-size:.72rem;color:#bbb;text-decoration:none;margin-bottom:5px;transition:.2s;}
+.footer-col a:hover{color:var(--gold);}
+.footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:13px;flex-wrap:wrap;gap:8px;}
+.footer-bottom p{font-size:.7rem;color:#666;}
+
+/* ═══ MOBILE ═══ */
+@media(max-width:768px){
+  .navbar{padding:10px 14px;}
+  .nav-center{display:none;}
+  .hamburger{display:flex;}
+  .hero{height:400px;}
+  .hero-text h1{font-size:1.7rem;}
+  .stats-bar{gap:0;}
+  .stat{padding:8px 12px;min-width:80px;}
+  .stat-num{font-size:1.1rem;}
+  .step::after{display:none;}
+  .step{min-width:140px;}
+  .feat-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:480px){
+  .hero{height:340px;}
+  .hero-text h1{font-size:1.4rem;}
+  .hero-text p{font-size:.84rem;}
+  .hero-cta{flex-direction:column;align-items:center;}
+  .btn-gold,.btn-outline{width:200px;text-align:center;}
+  .nav-center a span{display:none;}
+  .feat-grid{grid-template-columns:1fr 1fr;}
+  .stats-bar{display:grid;grid-template-columns:1fr 1fr;}
+  .stat{border-right:none;border-bottom:1px solid #ffffff15;}
+  .stat:nth-child(odd){border-right:1px solid #ffffff15;}
+  .stat:nth-last-child(-n+2){border-bottom:none;}
+  .footer-col{min-width:120px;}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ NAVBAR ═══ -->
+<nav class="navbar">
+  <a class="logo" href="index.html"><span>Skills</span>Matter</a>
+  <div class="nav-center">
+    <a href="index.html" class="active">🏠 <span>Home</span></a>
+    <a href="company.html">🏢 <span>Companies</span></a>
+    <a href="jobs.html">💼 <span>Jobs</span></a>
+    <a href="profile.html">👤 <span>Profile</span></a>
+  </div>
+  <div class="nav-right">
+    <div class="bell-wrap" id="bellWrap">
+      <button class="bell-btn" onclick="toggleNotif(event)">🔔
+        <span class="bell-badge" id="bellBadge" style="display:none;">0</span>
+      </button>
+      <div class="notif-drop" id="notifDrop">
+        <div class="notif-hd">
+          <span>Notifications</span>
+          <button onclick="markAllRead()">Mark all read</button>
+        </div>
+        <div class="notif-list" id="notifList"></div>
+      </div>
+    </div>
+    <div class="user-area" id="userArea">
+      <button class="login-btn" id="loginBtn" onclick="openLoginModal()">Login / Register</button>
+      <div class="user-pill" id="userPill" onclick="toggleUserDrop(event)">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span class="user-name" id="userNameDisplay">User</span>
+        <span style="color:#aaa;font-size:.65rem;">▾</span>
+      </div>
+      <div class="user-drop" id="userDrop">
+        <a href="profile.html">👤 View Profile</a>
+        <a href="jobs.html">💼 Browse Jobs</a>
+        <div class="divider"></div>
+        <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMobileNav()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Mobile nav drawer -->
+<div class="mobile-nav" id="mobileNav">
+  <a href="index.html" class="active" onclick="toggleMobileNav()">🏠 Home</a>
+  <a href="company.html" onclick="toggleMobileNav()">🏢 Companies</a>
+  <a href="jobs.html" onclick="toggleMobileNav()">💼 Jobs</a>
+  <a href="profile.html" onclick="toggleMobileNav()">👤 Profile</a>
+  <a href="admin.html" onclick="toggleMobileNav()" style="margin-top:24px;font-size:.82rem;color:#555;width:auto;padding:8px 20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);">⚙ Admin</a>
+</div>
+
+<!-- ═══ LOGIN MODAL ═══ -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeLoginModal()">✕</button>
+    <div class="modal-logo"><a class="logo" href="#"><span>Skills</span>Matter</a></div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button class="tab-btn" id="tabReg" onclick="switchTab('reg')">Register</button>
+    </div>
+    <div id="formLogin">
+      <div class="fg"><label>Email</label><input type="email" id="lEmail" placeholder="your@email.com"></div>
+      <div class="fg"><label>Password</label><input type="password" id="lPass" placeholder="••••••••"></div>
+      <button class="modal-btn" id="loginSubmitBtn" onclick="doLogin()">Login →</button>
+      <p class="modal-err" id="loginErr"></p>
+    </div>
+    <div id="formReg" style="display:none;">
+      <div class="fg"><label>Full Name</label><input type="text" id="rName" placeholder="Your full name"></div>
+      <div class="fg"><label>Email</label><input type="email" id="rEmail" placeholder="your@email.com"></div>
+      <div class="fg"><label>Password</label><input type="password" id="rPass" placeholder="Min 6 characters"></div>
+      <button class="modal-btn" id="regSubmitBtn" onclick="doRegister()">Create Account →</button>
+      <p class="modal-err" id="regErr"></p>
+      <p class="modal-success" id="regSuccess"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HERO — CLEAN SLIDES ═══ -->
+<div class="hero">
+  <div class="hero-slide active" id="slide0">
+    <div class="slide-img" style="background-image:url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1400&auto=format&fit=crop&q=80');"></div>
+    <div class="slide-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="hero-badge">🎓 ARREAR-FRIENDLY JOBS PLATFORM</div>
+        <h1>Your Arrears Won't<br>Stop Your <span>Career</span></h1>
+        <p>500+ companies that hire students with backlogs. Find jobs matched to YOUR skills.</p>
+        <div class="hero-cta">
+          <a href="profile.html" class="btn-gold">Build Profile →</a>
+          <a href="jobs.html" class="btn-outline">Browse Jobs</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" id="slide1">
+    <div class="slide-img" style="background-image:url('https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1400&auto=format&fit=crop&q=80');"></div>
+    <div class="slide-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="hero-badge">💼 SKILL-BASED MATCHING</div>
+        <h1>Jobs That Match<br>Your <span>Skills</span> — Not Marks</h1>
+        <p>Enter your skills. Get instant job matches from real Indian companies.</p>
+        <div class="hero-cta">
+          <a href="profile.html" class="btn-gold">Add Your Skills →</a>
+          <a href="company.html" class="btn-outline">See Companies</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" id="slide2">
+    <div class="slide-img" style="background-image:url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&auto=format&fit=crop&q=80');"></div>
+    <div class="slide-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="hero-badge">✅ APPLY WITHOUT LEAVING SITE</div>
+        <h1>Apply to Jobs<br><span>Right Here</span> — No Redirects</h1>
+        <p>No Naukri. No LinkedIn. Apply directly on SkillsMatter and track everything.</p>
+        <div class="hero-cta">
+          <a href="jobs.html" class="btn-gold">Find My Jobs →</a>
+          <a href="company.html" class="btn-outline">Explore Companies</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-dots">
+    <span class="dot active" onclick="goSlide(0)"></span>
+    <span class="dot" onclick="goSlide(1)"></span>
+    <span class="dot" onclick="goSlide(2)"></span>
+  </div>
+</div>
+
+<!-- Stats Bar -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num">500+</div><div class="stat-label">Companies</div></div>
+  <div class="stat"><div class="stat-num">2000+</div><div class="stat-label">Jobs Posted</div></div>
+  <div class="stat"><div class="stat-num" id="statUsersCount">...</div><div class="stat-label">Users</div></div>
+  <div class="stat"><div class="stat-num">Zero</div><div class="stat-label">Arrear Rejections</div></div>
+</div>
+
+<!-- ═══ FEATURES ═══ -->
+<section class="section-pad features-bg fade-in">
+  <h2 class="sec-title">Why <span>SkillsMatter</span>?</h2>
+  <p class="sec-sub">Built for real Indian students — especially those with arrears</p>
+  <div class="feat-grid">
+    <div class="feat"><span class="feat-icon">📚</span><h3>Arrear Friendly</h3><p>Companies marked as arrear-friendly. No rejections just for backlogs.</p></div>
+    <div class="feat"><span class="feat-icon">🛠</span><h3>Skill-Based</h3><p>Your Python, Java, React skills matter more than your CGPA here.</p></div>
+    <div class="feat"><span class="feat-icon">🤝</span><h3>Apply In-Site</h3><p>Apply directly here. Track all applications in one place. No external links.</p></div>
+    <div class="feat"><span class="feat-icon">🎯</span><h3>Smart Matches</h3><p>Jobs matched to your exact profile — branch, skills, experience level.</p></div>
+    <div class="feat"><span class="feat-icon">🔔</span><h3>Notifications</h3><p>Get alerts for new job matches, application updates and profile tips.</p></div>
+    <div class="feat"><span class="feat-icon">🏢</span><h3>Real Companies</h3><p>Verified Indian companies. Startups to MNCs — all hiring freshers.</p></div>
+  </div>
+</section>
+
+<!-- ═══ CATEGORIES ═══ -->
+<section class="section-pad cats-bg fade-in">
+  <h2 class="sec-title">Browse by <span>Category</span></h2>
+  <p class="sec-sub">Click any category to see matching jobs instantly</p>
+  <div class="cat-grid">
+    <a href="jobs.html?cat=Software+Developer" class="cat">💻 Software Developer</a>
+    <a href="jobs.html?cat=Data+Analyst" class="cat">📊 Data Analyst</a>
+    <a href="jobs.html?cat=Web+Developer" class="cat">🌐 Web Developer</a>
+    <a href="jobs.html?cat=Testing+QA" class="cat">🔍 Testing / QA</a>
+    <a href="jobs.html?cat=DevOps" class="cat">⚙️ DevOps</a>
+    <a href="jobs.html?cat=Machine+Learning" class="cat">🤖 ML / AI</a>
+    <a href="jobs.html?cat=Mobile+Developer" class="cat">📱 Mobile Dev</a>
+    <a href="jobs.html?cat=UI+UX+Designer" class="cat">🎨 UI/UX Design</a>
+    <a href="jobs.html?cat=Support+Engineer" class="cat">🛠 Support Eng</a>
+    <a href="jobs.html?cat=Finance+Analyst" class="cat">💰 Finance</a>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section class="section-pad how-bg fade-in">
+  <h2 class="sec-title">How It <span>Works</span></h2>
+  <p class="sec-sub">4 simple steps to your next job</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Create Profile</h3>
+      <p>Enter your name, degree, branch and arrear count.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Add Skills</h3>
+      <p>Add your technical skills like Python, React, SQL etc.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Get Matches</h3>
+      <p>Smart matching shows 12+ real jobs for your profile.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h3>Apply Here</h3>
+      <p>Apply directly on SkillsMatter — no redirects ever.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TESTIMONIALS ═══ -->
+<section class="section-pad testi-bg fade-in">
+  <h2 class="sec-title">Students Who Got Placed 🎉</h2>
+  <p class="sec-sub">Real stories from students with arrears who found jobs</p>
+  <div class="testi-grid">
+    <div class="testi">
+      <p class="testi-text">"I had 4 arrears and was rejected everywhere. SkillsMatter showed me companies that actually consider backlogs. Got placed at a Chennai startup within 3 weeks!"</p>
+      <div class="testi-author">
+        <div class="testi-av">K</div>
+        <div class="testi-info"><h4>Karthik R.</h4><p>B.E CSE, 4 Arrears → Got Job</p><span class="arrear-ok">✅ Arrear Friendly</span></div>
+      </div>
+    </div>
+    <div class="testi">
+      <p class="testi-text">"My skills in Python and ML were what mattered, not my CGPA. Found a Data Analyst internship that converted to full-time. Thank you SkillsMatter!"</p>
+      <div class="testi-author">
+        <div class="testi-av">P</div>
+        <div class="testi-info"><h4>Priya S.</h4><p>B.Tech IT, 2 Arrears → Placed</p><span class="arrear-ok">✅ Arrear Friendly</span></div>
+      </div>
+    </div>
+    <div class="testi">
+      <p class="testi-text">"Applied to 5 jobs right here on the site. No LinkedIn, no Naukri needed. Got a call from 3 companies. The matching is super accurate for my React skills."</p>
+      <div class="testi-author">
+        <div class="testi-av">M</div>
+        <div class="testi-info"><h4>Mohammed A.</h4><p>B.E ECE, 3 Arrears → Web Dev</p><span class="arrear-ok">✅ Arrear Friendly</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="cta-banner fade-in">
+  <h2>Ready to Find Your Job?</h2>
+  <p>Create your profile in 2 minutes and get matched to real jobs now.</p>
+  <a href="profile.html" class="btn-gold">Get Started Free →</a>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="footer">
+  <div class="footer-top">
+    <div class="footer-brand">
+      <a class="logo" href="index.html"><span>Skills</span>Matter</a>
+      <p>India's first arrear-friendly job portal. Skills matter more than marks.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <a href="index.html">Home</a>
+      <a href="jobs.html">Browse Jobs</a>
+      <a href="company.html">Companies</a>
+      <a href="profile.html">My Profile</a>
+    </div>
+    <div class="footer-col">
+      <h4>Job Types</h4>
+      <a href="jobs.html?cat=Software+Developer">Software Jobs</a>
+      <a href="jobs.html?cat=Data+Analyst">Data Jobs</a>
+      <a href="jobs.html?cat=Testing+QA">Testing Jobs</a>
+      <a href="jobs.html?cat=Mobile+Developer">Mobile Dev</a>
+    </div>
+    <div class="footer-col">
+      <h4>Support</h4>
+      <a href="#">About Us</a>
+      <a href="#">Contact</a>
+      <a href="#">Privacy Policy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 SkillsMatter. Built for Indian students with arrears. 💛</p>
+    <p style="color:#555;font-size:.66rem;">Skills > Marks. Always.</p>
+    <p style="margin-top:10px;"><a href="admin.html" style="color:#aaa;font-size:.72rem;text-decoration:none;opacity:.75;letter-spacing:.3px;" onmouseover="this.style.opacity='1';this.style.color='#ffcc00'" onmouseout="this.style.opacity='.75';this.style.color='#aaa'">⚙ Admin</a></p>
+  </div>
+</footer>
+
+<script>
+const SUPABASE_URL  = 'https://wgvpuwdsbannpchbpmfc.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndndnB1d2RzYmFubnBjaGJwbWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MTk1OTYsImV4cCI6MjA5MjA5NTU5Nn0.8HqKW-IDCgNoOa9Q0p_o-D0zcklkmwHp6DaL3RSapac';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+let currentUser = null, currentSession = null;
+
+(async () => {
+  try {
+    if (SUPABASE_URL.includes('YOUR-PROJECT-ID')) { initOfflineMode(); return; }
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) { currentSession = session; currentUser = session.user; }
+    sb.auth.onAuthStateChange(async (event, session) => {
+      const user = session?.user || null;
+      if (user && !user.email_confirmed_at) {
+        await sb.auth.signOut(); currentUser = null; currentSession = null;
+        await updateNavbar();
+        const errEl = document.getElementById('loginErr');
+        if (errEl) errEl.textContent = '📧 Email not confirmed! Check your Inbox → click the verification link → then login.';
+        showToast('📧 Please confirm your email first!', 4000);
+        return;
+      }
+      currentSession = session; currentUser = user;
+      await updateNavbar();
+      if (event === 'SIGNED_IN') {
+        await ensureUserRow(currentUser);
+        await loadNotifications();
+        const urlHash = window.location.hash;
+        const urlParams = new URLSearchParams(window.location.search);
+        const isEmailConfirm = urlHash.includes('access_token') || urlParams.get('type') === 'signup';
+        if (isEmailConfirm) {
+          showToast('🎉 Email confirmed! Welcome to SkillsMatter!', 3000);
+          setTimeout(() => { window.location.href = 'jobs.html'; }, 1500);
+        } else { showToast('✅ Logged in!'); }
+      }
+      if (event === 'SIGNED_OUT') { showToast('👋 Logged out.'); renderNotifsEmpty(); }
+    });
+    await updateNavbar();
+    await loadNotifications();
+    await loadUserCount();
+  } catch (err) { console.warn('Supabase init error:', err); initOfflineMode(); }
+})();
+
+async function loadUserCount() {
+  try {
+    const { count, error } = await sb.from('users').select('*', { count: 'exact', head: true });
+    const el = document.getElementById('statUsersCount');
+    if (!el) return;
+    if (error || count === null) { el.textContent = '—'; return; }
+    if (count >= 1000) el.textContent = (count / 1000).toFixed(1).replace('.0', '') + 'K+';
+    else el.textContent = count + '+';
+  } catch (e) { document.getElementById('statUsersCount').textContent = '—'; }
+}
+
+function showToast(msg, duration=3200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+async function updateNavbar() {
+  const loginBtn = document.getElementById('loginBtn');
+  const userPill = document.getElementById('userPill');
+  if (currentUser) {
+    const name = await getUserDisplayName();
+    loginBtn.style.display = 'none'; userPill.style.display = 'flex';
+    document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('userNameDisplay').textContent = name.split(' ')[0];
+  } else { loginBtn.style.display = 'block'; userPill.style.display = 'none'; }
+  await updateBell();
+}
+
+async function getUserDisplayName() {
+  if (!currentUser) return 'User';
+  try {
+    const { data } = await sb.from('users').select('name').eq('id', currentUser.id).maybeSingle();
+    return data?.name || currentUser.email.split('@')[0];
+  } catch { return currentUser.email.split('@')[0]; }
+}
+
+async function ensureUserRow(user) {
+  if (!user) return;
+  const name = user.user_metadata?.full_name || user.email.split('@')[0];
+  try {
+    const { data } = await sb.from('users').select('id').eq('id', user.id).maybeSingle();
+    if (!data) await sb.from('users').insert({ id: user.id, name, email: user.email });
+  } catch (e) { console.warn('ensureUserRow error:', e); }
+}
+
+function openLoginModal()  { document.getElementById('loginModal').classList.add('show'); }
+function closeLoginModal() { document.getElementById('loginModal').classList.remove('show'); }
+function switchTab(t) {
+  document.getElementById('formLogin').style.display = t === 'login' ? 'block' : 'none';
+  document.getElementById('formReg').style.display   = t === 'reg'   ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active', t === 'login');
+  document.getElementById('tabReg').classList.toggle('active', t === 'reg');
+  document.getElementById('loginErr').textContent = '';
+  document.getElementById('regErr').textContent = '';
+  document.getElementById('regSuccess').textContent = '';
+}
+
+async function doLogin() {
+  const email = document.getElementById('lEmail').value.trim();
+  const pass  = document.getElementById('lPass').value;
+  const btn   = document.getElementById('loginSubmitBtn');
+  const err   = document.getElementById('loginErr');
+  if (!email || !pass) { err.textContent = 'Please fill all fields.'; return; }
+  btn.disabled = true; btn.innerHTML = 'Logging in... <span class="spinner"></span>';
+  err.textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.innerHTML = 'Login →';
+  if (error) {
+    if (error.message.includes('Invalid login') || error.message.includes('invalid_credentials'))
+      err.textContent = '❌ Wrong email or password. Try again.';
+    else if (error.message.includes('Email not confirmed') || error.message.includes('email_not_confirmed'))
+      err.textContent = '📧 Email not confirmed! Check your Inbox → click the verification link → then login.';
+    else err.textContent = error.message;
+    return;
+  }
+  closeLoginModal();
+}
+
+async function doRegister() {
+  const name  = document.getElementById('rName').value.trim();
+  const email = document.getElementById('rEmail').value.trim();
+  const pass  = document.getElementById('rPass').value;
+  const btn   = document.getElementById('regSubmitBtn');
+  const err   = document.getElementById('regErr');
+  const succ  = document.getElementById('regSuccess');
+  if (!name || !email || !pass) { err.textContent = 'Please fill all fields.'; return; }
+  if (pass.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
+  btn.disabled = true; btn.innerHTML = 'Creating account... <span class="spinner"></span>';
+  err.textContent = ''; succ.textContent = '';
+  const redirectUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'email-confirmed.html';
+  const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: name }, emailRedirectTo: redirectUrl } });
+  btn.disabled = false; btn.innerHTML = 'Create Account →';
+  if (error) {
+    if (error.message.includes('already registered')) err.textContent = 'Email already used. Please login instead.';
+    else err.textContent = error.message;
+    return;
+  }
+  if (data.user) {
+    // ✅ DB-ல உடனே insert பண்ணு — email confirm ஆகாம போனாலும்
+    try {
+      const { data: existing } = await sb.from('users').select('id').eq('id', data.user.id).maybeSingle();
+      if (!existing) {
+        await sb.from('users').insert({ id: data.user.id, name, email: data.user.email });
+      }
+    } catch (e) { console.warn('User row insert error:', e); }
+
+    // ✅ Count refresh — register ஆனதும் உடனே stats update
+    await loadUserCount();
+
+    if (data.session) {
+      // Email confirmation off — direct login
+      closeLoginModal();
+      showToast('🎉 Welcome to SkillsMatter, ' + name + '!');
+      await addNotif('🎉 Welcome to SkillsMatter, ' + name + '! Complete your profile to find jobs.');
+    } else {
+      // Email confirmation required
+      succ.innerHTML = '<div style="background:#e8f8f0;border:1.5px solid #27ae60;border-radius:12px;padding:14px 16px;margin-top:6px;text-align:left;"><div style="font-size:.85rem;font-weight:800;color:#1a7a45;margin-bottom:6px;">📧 Verification Email Sent!</div><div style="font-size:.78rem;color:#1a7a45;line-height:1.65;">A verification mail has been sent to <b>' + email + '</b>.<br>1. Check your Inbox (or Spam)<br>2. Click the "Confirm your email" link<br>3. Come back and Login ✅</div></div>';
+      showToast('📧 Verification email sent! Check inbox.');
+      setTimeout(() => switchTab('login'), 4000);
+    }
+  }
+}
+
+async function logout() { await sb.auth.signOut(); document.getElementById('userDrop').classList.remove('show'); }
+
+function toggleUserDrop(e) { e.stopPropagation(); document.getElementById('userDrop').classList.toggle('show'); document.getElementById('notifDrop').classList.remove('show'); }
+
+async function loadNotifications() {
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from('notifications').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+    renderNotifs(data || []); updateBellBadge(data || []);
+  } catch (e) { console.warn('Notif load error:', e); }
+}
+
+async function addNotif(message) {
+  if (!currentUser) return;
+  try { await sb.from('notifications').insert({ user_id: currentUser.id, message, is_read: false }); await loadNotifications(); } catch (e) {}
+}
+
+async function markAllRead() {
+  if (!currentUser) return;
+  try { await sb.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id); } catch(e) {}
+  await loadNotifications();
+}
+
+function renderNotifs(notifs) {
+  const list = document.getElementById('notifList');
+  if (!notifs.length) { list.innerHTML = '<div class="notif-empty">No notifications yet 🔕</div>'; return; }
+  list.innerHTML = notifs.map(n => `<div class="notif-item ${n.is_read ? '' : 'unread'}"><div class="notif-msg">${n.message}</div><div class="notif-time">${timeAgo(new Date(n.created_at).getTime())}</div></div>`).join('');
+}
+
+function renderNotifsEmpty() { document.getElementById('notifList').innerHTML = '<div class="notif-empty">No notifications yet 🔕</div>'; document.getElementById('bellBadge').style.display = 'none'; }
+function updateBellBadge(notifs) { const u = notifs.filter(n => !n.is_read).length; const b = document.getElementById('bellBadge'); if (u > 0) { b.style.display = 'flex'; b.textContent = u > 9 ? '9+' : u; } else b.style.display = 'none'; }
+async function updateBell() { if (!currentUser) { document.getElementById('bellBadge').style.display = 'none'; return; } await loadNotifications(); }
+function toggleNotif(e) { e.stopPropagation(); document.getElementById('notifDrop').classList.toggle('show'); document.getElementById('userDrop').classList.remove('show'); setTimeout(markAllRead, 1500); }
+function timeAgo(ts) { const d = (Date.now()-ts)/1000; if(d<60)return'just now'; if(d<3600)return Math.floor(d/60)+'m ago'; if(d<86400)return Math.floor(d/3600)+'h ago'; return Math.floor(d/86400)+'d ago'; }
+
+function initOfflineMode() {
+  function getUser() { return JSON.parse(localStorage.getItem('smUser') || 'null'); }
+  function getSession() { return localStorage.getItem('smToken'); }
+  window.doLogin = function() {
+    const email = document.getElementById('lEmail').value.trim();
+    const pass  = document.getElementById('lPass').value;
+    const user  = getUser();
+    if (!email || !pass) { document.getElementById('loginErr').textContent = 'Please fill all fields.'; return; }
+    if (!user || user.email !== email || user.password !== pass) { document.getElementById('loginErr').textContent = 'Invalid email or password.'; return; }
+    localStorage.setItem('smToken', 'logged'); closeLoginModal(); updateNavbarOffline(); showToast('✅ Logged in');
+  };
+  window.doRegister = function() {
+    const name = document.getElementById('rName').value.trim();
+    const email = document.getElementById('rEmail').value.trim();
+    const pass  = document.getElementById('rPass').value;
+    if (!name || !email || !pass) { document.getElementById('regErr').textContent = 'Please fill all fields.'; return; }
+    if (pass.length < 6) { document.getElementById('regErr').textContent = 'Password min 6 chars.'; return; }
+    localStorage.setItem('smUser', JSON.stringify({ name, email, password: pass }));
+    localStorage.setItem('smToken', 'logged'); closeLoginModal(); updateNavbarOffline(); showToast('🎉 Welcome ' + name + '!');
+  };
+  window.logout = function() { localStorage.removeItem('smToken'); updateNavbarOffline(); document.getElementById('userDrop').classList.remove('show'); showToast('👋 Logged out.'); };
+  function updateNavbarOffline() {
+    const token = getSession(), user = getUser();
+    if (token && user) {
+      document.getElementById('loginBtn').style.display = 'none';
+      document.getElementById('userPill').style.display = 'flex';
+      document.getElementById('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+      document.getElementById('userNameDisplay').textContent = user.name.split(' ')[0];
+    } else { document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userPill').style.display = 'none'; }
+  }
+  updateNavbarOffline();
+}
+
+// ─── Mobile nav ──────────────────────────────────────────────
+function toggleMobileNav() {
+  document.getElementById('hamburger').classList.toggle('open');
+  document.getElementById('mobileNav').classList.toggle('show');
+  document.body.style.overflow = document.getElementById('mobileNav').classList.contains('show') ? 'hidden' : '';
+}
+
+// ─── Hero slideshow ──────────────────────────────────────────
+let cur = 0;
+const slides = document.querySelectorAll('.hero-slide');
+const dots   = document.querySelectorAll('.dot');
+function goSlide(n) {
+  slides[cur].classList.remove('active'); dots[cur].classList.remove('active');
+  cur = n;
+  slides[cur].classList.add('active'); dots[cur].classList.add('active');
+}
+setInterval(() => goSlide((cur + 1) % slides.length), 5000);
+
+// ─── Scroll fade ─────────────────────────────────────────────
+const obs = new IntersectionObserver(entries => entries.forEach(e => {
+  if (e.isIntersecting) e.target.classList.add('visible');
+}), { threshold: .1 });
+document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
+
+// ─── Close dropdowns ─────────────────────────────────────────
+document.addEventListener('click', e => {
+  if (!document.getElementById('bellWrap').contains(e.target)) document.getElementById('notifDrop').classList.remove('show');
+  if (!document.getElementById('userArea').contains(e.target)) document.getElementById('userDrop').classList.remove('show');
+});
+document.getElementById('loginModal').addEventListener('click', e => { if (e.target === document.getElementById('loginModal')) closeLoginModal(); });
+
+// Auto-open login if coming from email confirmation
+(function() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('confirmed') === '1' || document.referrer.includes('email-confirmed')) {
+    setTimeout(() => {
+      openLoginModal();
+      const succ = document.getElementById('regSuccess');
+      if (succ) succ.innerHTML = '<div style="background:#e8f8f0;border:1.5px solid #27ae60;border-radius:10px;padding:10px 13px;font-size:.78rem;color:#1a7a45;">✅ Email confirmed! Now login below.</div>';
+      switchTab('login');
+    }, 600);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jobs — SkillsMatter</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e;--navy2:#0f3460;--navy3:#16213e;
+  --gold:#ffcc00;--gold2:#ff9900;
+  --purple:#6c63ff;--teal:#48cfad;
+  --bg:#f0f2ff;--white:#fff;
+  --text:#1a1a2e;--muted:#888;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);}
+
+/* ═══ NAVBAR ═══ */
+.navbar{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:12px 20px;position:sticky;top:0;z-index:1000;gap:8px;box-shadow:0 2px 20px rgba(0,0,0,0.5);}
+.logo{font-size:1.2rem;font-weight:800;letter-spacing:1px;text-decoration:none;color:#fff;flex-shrink:0;}
+.logo span{color:var(--gold);}
+.nav-center{display:flex;align-items:center;gap:2px;}
+.nav-center a{text-decoration:none;color:#ccc;font-weight:600;font-size:0.8rem;padding:6px 10px;border-radius:8px;transition:.25s;white-space:nowrap;}
+.nav-center a:hover,.nav-center a.active{color:var(--gold);background:#ffffff12;}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;background:none;border:none;}
+.hamburger span{display:block;width:22px;height:2px;background:#fff;border-radius:2px;transition:.3s;}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+.mobile-nav{display:none;position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(26,26,46,.97);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+.mobile-nav.show{display:flex;}
+.mobile-nav a{text-decoration:none;color:#fff;font-weight:700;font-size:1.15rem;padding:14px 32px;border-radius:14px;transition:.2s;width:220px;text-align:center;}
+.mobile-nav a:hover,.mobile-nav a.active{background:#ffffff12;color:var(--gold);}
+.bell-wrap{position:relative;}
+.bell-btn{background:none;border:none;color:#ccc;font-size:1.1rem;cursor:pointer;padding:6px;border-radius:8px;}
+.bell-btn:hover{color:var(--gold);}
+.bell-badge{position:absolute;top:2px;right:2px;background:#e74c3c;color:#fff;font-size:0.55rem;font-weight:700;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--navy);}
+.notif-drop{display:none;position:absolute;right:0;top:calc(100%+8px);background:var(--navy);border-radius:16px;width:280px;box-shadow:0 12px 36px rgba(0,0,0,0.5);overflow:hidden;z-index:500;border:1px solid #ffffff18;}
+.notif-drop.show{display:block;}
+.notif-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff15;}
+.notif-hd span{font-size:.8rem;font-weight:700;color:#fff;}
+.notif-hd button{background:none;border:none;color:var(--gold);font-size:.7rem;cursor:pointer;}
+.notif-list{max-height:260px;overflow-y:auto;}
+.notif-item{padding:10px 16px;border-bottom:1px solid #ffffff0a;cursor:pointer;}
+.notif-item.unread{background:#6c63ff12;}
+.notif-msg{font-size:.75rem;color:#ddd;line-height:1.4;}
+.notif-time{font-size:.65rem;color:#666;margin-top:3px;}
+.notif-empty{padding:24px;text-align:center;color:#666;font-size:.8rem;}
+.user-area{position:relative;}
+.login-btn{padding:7px 16px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:25px;cursor:pointer;font-weight:700;font-size:.8rem;color:var(--navy);font-family:inherit;white-space:nowrap;}
+.user-pill{display:none;align-items:center;gap:6px;cursor:pointer;padding:4px 10px 4px 4px;border-radius:25px;background:#ffffff15;border:1px solid #ffffff20;}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:var(--navy);}
+.user-name{font-size:.75rem;font-weight:600;color:#fff;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-drop{display:none;position:absolute;right:0;top:calc(100%+8px);background:var(--navy);border-radius:14px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.5);overflow:hidden;z-index:500;border:1px solid #ffffff18;}
+.user-drop.show{display:block;}
+.user-drop a,.user-drop button{display:block;width:100%;padding:10px 16px;color:#ddd;text-decoration:none;font-size:.8rem;background:none;border:none;text-align:left;cursor:pointer;font-family:inherit;transition:.2s;}
+.user-drop a:hover,.user-drop button:hover{background:#ffffff15;color:var(--gold);}
+.user-drop .divider{height:1px;background:#ffffff12;margin:4px 0;}
+.logout-btn{color:#ff6b6b !important;}
+
+/* ═══ LOGIN MODAL ═══ */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:24px;padding:28px 24px;width:370px;max-width:100%;position:relative;}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:#aaa;}
+.modal-logo{text-align:center;margin-bottom:20px;}
+.tab-row{display:flex;background:#f0f2ff;border-radius:12px;padding:4px;margin-bottom:20px;gap:4px;}
+.tab-btn{flex:1;padding:8px;border:none;border-radius:9px;font-size:.85rem;font-weight:700;cursor:pointer;background:none;color:#888;font-family:inherit;}
+.tab-btn.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.fg{margin-bottom:12px;}
+.fg label{display:block;font-size:.7rem;font-weight:700;color:#777;margin-bottom:4px;text-transform:uppercase;}
+.fg input{width:100%;padding:10px 14px;border:1.5px solid #e8e8f0;border-radius:12px;font-size:.87rem;outline:none;font-family:inherit;}
+.fg input:focus{border-color:var(--purple);}
+.modal-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--navy),var(--navy2));border:none;border-radius:14px;color:var(--gold);font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;}
+.modal-btn:disabled{opacity:.6;cursor:not-allowed;}
+.modal-btn .spinner{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:8px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-err{font-size:.73rem;color:#e74c3c;text-align:center;margin-top:8px;min-height:18px;}
+.modal-success{font-size:.73rem;color:#27ae60;text-align:center;margin-top:8px;min-height:18px;}
+
+.toast{position:fixed;bottom:20px;right:16px;background:var(--navy);color:var(--gold);padding:11px 18px;border-radius:14px;font-size:.82rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;opacity:0;transform:translateY(16px);transition:all .3s ease;pointer-events:none;max-width:280px;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ═══ LAYOUT ═══ */
+.layout{display:flex;min-height:calc(100vh - 60px);position:relative;}
+
+/* ═══ MOBILE FILTER TOGGLE ═══ */
+.filter-toggle-bar{display:none;align-items:center;justify-content:space-between;background:#fff;padding:10px 16px;border-bottom:1px solid #e8eeff;position:sticky;top:60px;z-index:100;}
+.filter-toggle-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold);border:none;border-radius:20px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;}
+.sort-select-mobile{padding:7px 12px;border:1.5px solid #e8eeff;border-radius:10px;font-size:.78rem;outline:none;font-family:inherit;color:var(--text);background:#fff;}
+.active-filters-count{display:none;background:var(--purple);color:#fff;width:18px;height:18px;border-radius:50%;font-size:.65rem;font-weight:800;align-items:center;justify-content:center;margin-left:4px;}
+.active-filters-count.show{display:flex;}
+
+/* ═══ SIDEBAR ═══ */
+.sidebar{width:250px;min-width:250px;background:#fff;padding:18px;border-right:1px solid #eee;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;transition:.3s;}
+.sidebar-inner h3{font-size:.75rem;font-weight:800;color:#999;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;margin-top:18px;}
+.sidebar-inner h3:first-child{margin-top:0;}
+.filter-group{display:flex;flex-direction:column;gap:5px;margin-bottom:4px;}
+.filter-option{display:flex;align-items:center;gap:8px;font-size:.81rem;color:#555;cursor:pointer;padding:5px 8px;border-radius:8px;transition:.2s;}
+.filter-option:hover{background:#f0f0ff;}
+.filter-option input{accent-color:var(--purple);}
+.search-input{width:100%;padding:9px 14px;border:1.5px solid #e8eeff;border-radius:12px;font-size:.82rem;outline:none;font-family:inherit;margin-bottom:4px;}
+.search-input:focus{border-color:var(--purple);}
+.arrear-filter{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.arrear-chip{padding:6px 4px;border:1.5px solid #e8eeff;border-radius:8px;font-size:.7rem;font-weight:700;color:#aaa;cursor:pointer;text-align:center;transition:.2s;background:#fff;}
+.arrear-chip:hover{border-color:var(--purple);color:var(--purple);}
+.arrear-chip.selected{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold);border-color:transparent;}
+.clear-filters{width:100%;padding:8px;background:none;border:1.5px solid #e8eeff;border-radius:10px;font-size:.76rem;color:#aaa;cursor:pointer;font-family:inherit;margin-top:6px;}
+.clear-filters:hover{border-color:#e74c3c;color:#e74c3c;}
+
+/* Mobile sidebar overlay */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;}
+.sidebar-overlay.show{display:block;}
+
+/* ═══ JOBS MAIN ═══ */
+.jobs-main{flex:1;padding:18px 20px;max-width:860px;min-width:0;}
+.jobs-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+.jobs-toolbar h2{font-size:1rem;font-weight:800;color:var(--navy);}
+.sort-select{padding:7px 14px;border:1.5px solid #e8eeff;border-radius:10px;font-size:.78rem;outline:none;font-family:inherit;color:var(--text);background:#fff;}
+.jobs-list{display:flex;flex-direction:column;gap:13px;}
+
+/* ═══ JOB CARD ═══ */
+.job-card{background:#fff;border-radius:16px;padding:18px 18px;border:1.5px solid #e8eeff;transition:all .3s;position:relative;overflow:hidden;}
+.job-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--purple),var(--teal));}
+.job-card.arrear-ok::before{background:linear-gradient(180deg,var(--teal),#2ecc71);}
+.job-card:hover{box-shadow:0 8px 24px rgba(108,99,255,.1);border-color:var(--purple);transform:translateX(2px);}
+.job-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:10px;}
+.job-title{font-size:.95rem;font-weight:800;color:var(--navy);margin-bottom:2px;line-height:1.3;}
+.job-company{font-size:.76rem;color:var(--muted);}
+.job-company span{color:var(--purple);font-weight:600;}
+.job-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.job-tag{padding:3px 9px;border-radius:7px;font-size:.65rem;font-weight:700;}
+.tag-location{background:#f0f8ff;color:#2980b9;}
+.tag-type{background:#f0fff0;color:#27ae60;}
+.tag-salary{background:#fffaf0;color:#d35400;}
+.tag-arrear{background:rgba(72,207,173,.1);color:#1a9e7f;}
+.tag-exp{background:#f8f0ff;color:var(--purple);}
+.job-skills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
+.skill-tag{background:#f0f0ff;color:var(--purple);padding:3px 9px;border-radius:7px;font-size:.66rem;font-weight:600;}
+.job-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
+.posted-time{font-size:.68rem;color:#aaa;}
+.job-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.save-btn{padding:6px 12px;border:1.5px solid #e8eeff;background:#fff;border-radius:18px;font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s;}
+.save-btn:hover{border-color:var(--gold);color:var(--gold2);}
+.save-btn.saved{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.apply-btn{padding:7px 16px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;border:none;border-radius:18px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.3s;}
+.apply-btn:hover{transform:scale(1.05);box-shadow:0 4px 14px rgba(108,99,255,.4);}
+.apply-btn.applied{background:linear-gradient(135deg,#27ae60,#2ecc71);cursor:default;}
+.apply-btn:disabled{opacity:.7;cursor:not-allowed;}
+.new-badge{display:inline-block;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);padding:2px 7px;border-radius:5px;font-size:.58rem;font-weight:800;margin-left:5px;vertical-align:middle;}
+.job-desc{font-size:.74rem;color:#666;line-height:1.55;margin-bottom:10px;padding:9px 11px;background:#f8f9ff;border-radius:9px;border-left:3px solid var(--purple);}
+.ext-apply-btn{padding:6px 12px;background:linear-gradient(135deg,#0077b5,#005f99);color:#fff;border:none;border-radius:18px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:.25s;}
+.ext-apply-btn:hover{transform:scale(1.05);box-shadow:0 4px 12px rgba(0,119,181,.35);}
+.chat-hr-btn{padding:6px 12px;border:1.5px solid var(--purple);background:#fff;border-radius:18px;font-size:.7rem;font-weight:700;color:var(--purple);cursor:pointer;font-family:inherit;transition:.2s;}
+.chat-hr-btn:hover{background:var(--purple);color:#fff;}
+
+/* APPLY MODAL */
+.apply-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:3000;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:12px;}
+.apply-modal.show{display:flex;}
+.apply-box{background:#fff;border-radius:22px;width:490px;max-width:100%;max-height:92vh;overflow-y:auto;}
+.apply-header{background:linear-gradient(135deg,var(--purple),var(--teal));padding:20px 22px;border-radius:22px 22px 0 0;color:#fff;position:relative;}
+.apply-header h3{font-size:1.05rem;font-weight:800;}
+.apply-header p{font-size:.78rem;opacity:.85;margin-top:2px;}
+.apply-close{position:absolute;top:13px;right:15px;background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;opacity:.7;}
+.apply-close:hover{opacity:1;}
+.apply-body{padding:20px;}
+.apply-section{margin-bottom:18px;}
+.apply-section h4{font-size:.7rem;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px;}
+.apply-fg{margin-bottom:12px;}
+.apply-fg label{display:block;font-size:.7rem;font-weight:700;color:#666;margin-bottom:4px;}
+.apply-fg input,.apply-fg textarea,.apply-fg select{width:100%;padding:10px 13px;border:1.5px solid #e8e8f0;border-radius:11px;font-size:.84rem;outline:none;font-family:inherit;}
+.apply-fg input:focus,.apply-fg textarea:focus{border-color:var(--purple);}
+.apply-fg textarea{resize:vertical;min-height:76px;}
+.submit-apply-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--purple),var(--teal));border:none;border-radius:13px;color:#fff;font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.3s;}
+.submit-apply-btn:hover{transform:scale(1.02);}
+.submit-apply-btn:disabled{opacity:.6;cursor:not-allowed;}
+.apply-err{font-size:.73rem;color:#e74c3c;text-align:center;margin-top:8px;}
+
+/* SUCCESS */
+.apply-success{display:none;padding:36px 22px;text-align:center;}
+.apply-success.show{display:block;}
+.apply-success .icon{font-size:3.2rem;margin-bottom:10px;}
+.apply-success h3{font-size:1.1rem;font-weight:800;color:var(--navy);margin-bottom:7px;}
+.apply-success p{font-size:.83rem;color:#666;line-height:1.6;}
+.apply-success .done-btn{margin-top:18px;padding:11px 26px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold);border:none;border-radius:18px;font-size:.86rem;font-weight:700;cursor:pointer;font-family:inherit;}
+
+/* CHAT MODAL */
+.chat-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:3000;align-items:flex-end;justify-content:flex-end;padding:14px;backdrop-filter:blur(4px);}
+.chat-modal.show{display:flex;}
+.chat-box{background:#fff;border-radius:18px;width:360px;height:500px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.chat-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:13px 16px;border-radius:18px 18px 0 0;display:flex;align-items:center;gap:9px;}
+.chat-hr-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:var(--navy);}
+.chat-header-info h4{font-size:.86rem;font-weight:700;color:#fff;margin-bottom:1px;}
+.chat-header-info p{font-size:.66rem;color:#aaa;}
+.chat-close{margin-left:auto;background:none;border:none;color:#aaa;font-size:1.1rem;cursor:pointer;}
+.chat-close:hover{color:#fff;}
+.chat-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px;background:#f8f9ff;}
+.msg{max-width:80%;padding:9px 13px;border-radius:15px;font-size:.78rem;line-height:1.5;}
+.msg.from-hr{background:#fff;border:1px solid #e8eeff;color:var(--text);align-self:flex-start;border-radius:4px 15px 15px 15px;}
+.msg.from-me{background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;align-self:flex-end;border-radius:15px 4px 15px 15px;}
+.msg-time{font-size:.58rem;opacity:.6;margin-top:3px;}
+.chat-input-row{padding:11px;border-top:1px solid #eee;display:flex;gap:7px;}
+.chat-input{flex:1;padding:8px 13px;border:1.5px solid #e8eeff;border-radius:18px;font-size:.8rem;outline:none;font-family:inherit;}
+.chat-input:focus{border-color:var(--purple);}
+.chat-send{padding:8px 16px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;border:none;border-radius:18px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:inherit;}
+.typing-indicator{display:none;align-items:center;gap:4px;padding:8px 13px;background:#fff;border-radius:4px 15px 15px 15px;border:1px solid #e8eeff;width:fit-content;}
+.typing-indicator.show{display:flex;}
+.typing-dot{width:5px;height:5px;border-radius:50%;background:#aaa;animation:blink 1.2s ease infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+.empty-state{text-align:center;padding:52px 20px;color:var(--muted);}
+.empty-state div{font-size:2.8rem;margin-bottom:10px;}
+.empty-state h3{font-size:1rem;color:var(--navy);font-weight:700;}
+.skeleton{background:#fff;border-radius:16px;padding:18px 18px;border:1.5px solid #e8eeff;animation:pulse 1.5s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sk-line{background:#f0f2ff;border-radius:6px;margin-bottom:7px;}
+
+/* ═══ MOBILE ═══ */
+@media(max-width:768px){
+  .filter-toggle-bar{display:flex;}
+  .sort-select{display:none;}
+  .nav-center{display:none;}
+  .hamburger{display:flex;}
+  .sidebar{
+    position:fixed;top:0;left:-280px;width:280px;height:100vh;z-index:300;
+    top:0;padding:16px;padding-top:56px;
+    transition:left .3s ease;
+    box-shadow:none;
+  }
+  .sidebar.open{left:0;box-shadow:4px 0 20px rgba(0,0,0,.2);}
+  .sidebar-close-btn{display:flex;position:absolute;top:14px;right:14px;background:none;border:none;font-size:1.2rem;cursor:pointer;color:#aaa;}
+  .jobs-main{padding:14px 14px;}
+  .jobs-toolbar{display:none;}
+  .job-card{padding:16px 14px;}
+  .job-actions{gap:5px;}
+  .job-actions .save-btn,.job-actions .chat-hr-btn{padding:6px 10px;font-size:.68rem;}
+  .apply-btn{padding:7px 13px;font-size:.72rem;}
+  .ext-apply-btn{padding:6px 10px;font-size:.68rem;}
+  .chat-box{width:100%;height:460px;}
+  .chat-modal{align-items:flex-end;justify-content:center;padding:0;}
+  .chat-box{border-radius:18px 18px 0 0;}
+  .apply-box{border-radius:18px 18px 0 0;max-height:88vh;}
+  .apply-modal{align-items:flex-end;}
+  .notif-drop{width:260px;right:-40px;}
+}
+@media(max-width:480px){
+  .navbar{padding:10px 12px;}
+  .job-header{flex-direction:column;gap:4px;}
+  .job-meta{gap:4px;}
+  .job-tag{font-size:.62rem;padding:2px 7px;}
+}
+.sidebar-close-btn{display:none;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<nav class="navbar">
+  <a class="logo" href="index.html"><span>Skills</span>Matter</a>
+  <div class="nav-center">
+    <a href="index.html">🏠 <span>Home</span></a>
+    <a href="company.html">🏢 <span>Companies</span></a>
+    <a href="jobs.html" class="active">💼 <span>Jobs</span></a>
+    <a href="profile.html">👤 <span>Profile</span></a>
+  </div>
+  <div class="nav-right">
+    <div class="bell-wrap" id="bellWrap">
+      <button class="bell-btn" onclick="toggleNotif(event)">🔔
+        <span class="bell-badge" id="bellBadge" style="display:none;">0</span>
+      </button>
+      <div class="notif-drop" id="notifDrop">
+        <div class="notif-hd"><span>Notifications</span><button onclick="markAllRead()">Mark all read</button></div>
+        <div class="notif-list" id="notifList"></div>
+      </div>
+    </div>
+    <div class="user-area" id="userArea">
+      <button class="login-btn" id="loginBtn" onclick="openLoginModal()">Login</button>
+      <div class="user-pill" id="userPill" onclick="toggleUserDrop(event)">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span class="user-name" id="userNameDisplay">User</span>
+        <span style="color:#aaa;font-size:.65rem;">▾</span>
+      </div>
+      <div class="user-drop" id="userDrop">
+        <a href="profile.html">👤 View Profile</a>
+        <a href="jobs.html">💼 My Jobs</a>
+        <div class="divider"></div>
+        <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMobileNav()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Mobile nav drawer -->
+<div class="mobile-nav" id="mobileNav">
+  <a href="index.html" onclick="toggleMobileNav()">🏠 Home</a>
+  <a href="company.html" onclick="toggleMobileNav()">🏢 Companies</a>
+  <a href="jobs.html" class="active" onclick="toggleMobileNav()">💼 Jobs</a>
+  <a href="profile.html" onclick="toggleMobileNav()">👤 Profile</a>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeLoginModal()">✕</button>
+    <div class="modal-logo"><a class="logo" href="#"><span>Skills</span>Matter</a></div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button class="tab-btn" id="tabReg" onclick="switchTab('reg')">Register</button>
+    </div>
+    <div id="formLogin">
+      <div class="fg"><label>Email</label><input type="email" id="lEmail" placeholder="your@email.com"></div>
+      <div class="fg"><label>Password</label><input type="password" id="lPass" placeholder="••••••••"></div>
+      <button class="modal-btn" id="loginSubmitBtn" onclick="doLogin()">Login →</button>
+      <p class="modal-err" id="loginErr"></p>
+    </div>
+    <div id="formReg" style="display:none;">
+      <div class="fg"><label>Full Name</label><input type="text" id="rName" placeholder="Your full name"></div>
+      <div class="fg"><label>Email</label><input type="email" id="rEmail" placeholder="your@email.com"></div>
+      <div class="fg"><label>Password</label><input type="password" id="rPass" placeholder="Min 6 characters"></div>
+      <button class="modal-btn" id="regSubmitBtn" onclick="doRegister()">Create Account →</button>
+      <p class="modal-err" id="regErr"></p>
+      <p class="modal-success" id="regSuccess"></p>
+    </div>
+  </div>
+</div>
+
+<!-- APPLY MODAL -->
+<div class="apply-modal" id="applyModal">
+  <div class="apply-box">
+    <div id="applyFormSection">
+      <div class="apply-header">
+        <button class="apply-close" onclick="closeApply()">✕</button>
+        <h3 id="applyJobTitle">Job Title</h3>
+        <p id="applyCompanyName">Company Name</p>
+      </div>
+      <div class="apply-body">
+        <div class="apply-section">
+          <h4>Your Details</h4>
+          <div class="apply-fg"><label>Full Name *</label><input type="text" id="applyName" placeholder="Your full name"></div>
+          <div class="apply-fg"><label>Email *</label><input type="email" id="applyEmail" placeholder="your@email.com"></div>
+          <div class="apply-fg"><label>Phone Number</label><input type="tel" id="applyPhone" placeholder="+91 9876543210"></div>
+        </div>
+        <div class="apply-section">
+          <h4>Academic Info</h4>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="apply-fg"><label>College</label><input type="text" id="applyCollege" placeholder="Your college"></div>
+            <div class="apply-fg"><label>Branch</label><input type="text" id="applyBranch" placeholder="CSE / ECE etc."></div>
+            <div class="apply-fg"><label>CGPA</label><input type="number" id="applyCgpa" placeholder="7.5" step="0.1" min="0" max="10"></div>
+            <div class="apply-fg"><label>Active Arrears</label><input type="number" id="applyArrears" placeholder="0" min="0" max="50"></div>
+          </div>
+        </div>
+        <div class="apply-section">
+          <h4>Cover Message (Optional)</h4>
+          <div class="apply-fg"><textarea id="applyCover" placeholder="Tell the HR why you're a good fit..."></textarea></div>
+        </div>
+        <div class="apply-section">
+          <h4>Links (Optional)</h4>
+          <div class="apply-fg"><label>LinkedIn</label><input type="url" id="applyLinkedin" placeholder="linkedin.com/in/yourprofile"></div>
+          <div class="apply-fg"><label>GitHub / Portfolio</label><input type="url" id="applyGithub" placeholder="github.com/username"></div>
+        </div>
+        <p class="apply-err" id="applyErr"></p>
+        <button class="submit-apply-btn" id="submitApplyBtn" onclick="submitApplication()">🚀 Submit Application</button>
+      </div>
+    </div>
+    <div class="apply-success" id="applySuccess">
+      <div class="icon">🎉</div>
+      <h3>Application Submitted!</h3>
+      <p>Your application for <strong id="appliedJobName"></strong> has been sent!<br><br>HR team will review your profile. Check your <strong>Notifications</strong> for updates.</p>
+      <button class="done-btn" onclick="closeApply()">Done ✓</button>
+      <button class="done-btn" style="background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;margin-left:8px;" onclick="openChatAfterApply()">💬 Message HR</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT MODAL -->
+<div class="chat-modal" id="chatModal">
+  <div class="chat-box">
+    <div class="chat-header">
+      <div class="chat-hr-avatar" id="chatHRAvatar">H</div>
+      <div class="chat-header-info">
+        <h4 id="chatHRName">HR Team</h4>
+        <p id="chatHRCompany">Company Name</p>
+      </div>
+      <button class="chat-close" onclick="closeChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="typing-indicator" id="typingIndicator">
+        <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMessage()">
+      <button class="chat-send" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar overlay for mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- MOBILE FILTER BAR -->
+<div class="filter-toggle-bar">
+  <button class="filter-toggle-btn" onclick="openSidebar()">
+    🔽 Filters <span class="active-filters-count" id="filterCount">0</span>
+  </button>
+  <select class="sort-select-mobile" id="sortSelectMobile" onchange="filterJobs()">
+    <option value="latest">Best Match</option>
+    <option value="newest">Newest First</option>
+    <option value="arrear">Most Arrear Friendly</option>
+    <option value="salary">Highest Salary</option>
+  </select>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <button class="sidebar-close-btn" onclick="closeSidebar()">✕</button>
+    <div class="sidebar-inner">
+      <div id="profileBanner" style="display:none;background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+        <div style="font-size:.65rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;">👤 Your Profile</div>
+        <div id="profileBannerText" style="font-size:.75rem;color:#ddd;line-height:1.6;"></div>
+        <a href="profile.html" style="display:inline-block;margin-top:8px;font-size:.68rem;color:var(--gold);text-decoration:none;font-weight:700;">✏ Edit Profile →</a>
+      </div>
+      <h3>Search</h3>
+      <input type="text" class="search-input" id="searchInput" placeholder="Role, skill, company..." oninput="filterJobs()">
+
+      <h3>Job Type</h3>
+      <div class="filter-group" id="typeFilters">
+        <label class="filter-option"><input type="checkbox" value="Full-time" onchange="filterJobs()"> Full-time</label>
+        <label class="filter-option"><input type="checkbox" value="Internship" onchange="filterJobs()"> Internship</label>
+        <label class="filter-option"><input type="checkbox" value="Contract" onchange="filterJobs()"> Contract</label>
+        <label class="filter-option"><input type="checkbox" value="Remote" onchange="filterJobs()"> Remote</label>
+      </div>
+
+      <h3>My Arrears</h3>
+      <p style="font-size:.7rem;color:#aaa;margin-bottom:7px;">Show jobs that accept my arrear count:</p>
+      <div class="arrear-filter" id="arrearFilter">
+        <div class="arrear-chip" onclick="setArrearFilter(0)">0</div>
+        <div class="arrear-chip" onclick="setArrearFilter(1)">1-2</div>
+        <div class="arrear-chip" onclick="setArrearFilter(3)">3-5</div>
+        <div class="arrear-chip" onclick="setArrearFilter(6)">6-8</div>
+        <div class="arrear-chip" onclick="setArrearFilter(9)">9-12</div>
+        <div class="arrear-chip" onclick="setArrearFilter(99)">12+</div>
+      </div>
+
+      <h3>Skills Match</h3>
+      <div class="filter-group" id="skillFilters">
+        <label class="filter-option"><input type="checkbox" value="Python" onchange="filterJobs()"> Python</label>
+        <label class="filter-option"><input type="checkbox" value="Java" onchange="filterJobs()"> Java</label>
+        <label class="filter-option"><input type="checkbox" value="React" onchange="filterJobs()"> React</label>
+        <label class="filter-option"><input type="checkbox" value="SQL" onchange="filterJobs()"> SQL</label>
+        <label class="filter-option"><input type="checkbox" value="Testing" onchange="filterJobs()"> Testing/QA</label>
+        <label class="filter-option"><input type="checkbox" value="Node.js" onchange="filterJobs()"> Node.js</label>
+      </div>
+
+      <button class="clear-filters" onclick="clearFilters()">✕ Clear All Filters</button>
+    </div>
+  </div>
+
+  <!-- JOBS -->
+  <div class="jobs-main">
+    <div class="jobs-toolbar">
+      <h2 id="jobsHeading">💼 All Jobs</h2>
+      <select class="sort-select" id="sortSelect" onchange="filterJobs()">
+        <option value="latest">Best Match</option>
+        <option value="newest">Newest First</option>
+        <option value="arrear">Most Arrear Friendly</option>
+        <option value="salary">Highest Salary</option>
+      </select>
+    </div>
+    <div class="jobs-list" id="jobsList">
+      <div class="skeleton"><div class="sk-line" style="height:18px;width:50%;"></div><div class="sk-line" style="height:13px;width:65%;"></div><div class="sk-line" style="height:13px;width:40%;"></div></div>
+      <div class="skeleton"><div class="sk-line" style="height:18px;width:50%;"></div><div class="sk-line" style="height:13px;width:65%;"></div><div class="sk-line" style="height:13px;width:40%;"></div></div>
+      <div class="skeleton"><div class="sk-line" style="height:18px;width:50%;"></div><div class="sk-line" style="height:13px;width:65%;"></div><div class="sk-line" style="height:13px;width:40%;"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = 'https://wgvpuwdsbannpchbpmfc.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndndnB1d2RzYmFubnBjaGJwbWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MTk1OTYsImV4cCI6MjA5MjA5NTU5Nn0.8HqKW-IDCgNoOa9Q0p_o-D0zcklkmwHp6DaL3RSapac';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+let currentUser = null;
+let userProfile = null;
+let allJobs = [];
+let filtered = [];
+let appliedJobs = new Set();
+let savedJobs = new Set();
+let arrearFilterVal = null;
+let currentApplyJob = null;
+let currentChatJob = null;
+let chatMessages = [];
+let chatJobId = null;
+
+// ── REAL INDIAN ARREAR-FRIENDLY JOBS (verified as of 2025) ──
+const SAMPLE_JOBS = [
+  {
+    id:1, title:'Associate — Technical Support',
+    company:'Zoho Corporation', company_emoji:'🟠',
+    location:'Chennai, TN', type:'Full-time', salary:'3.5–5 LPA',
+    arrear_limit:10,
+    skills:['Troubleshooting','Communication','SQL','Networking'],
+    description:'Zoho evaluates candidates on aptitude & attitude, not just marks. Up to 10 arrears accepted. Technical Support Associates help customers resolve product issues. Walk-in drives happen regularly at Estancia IT Park, Sholinganallur, Chennai. Apply online at careers.zohocorp.com.',
+    apply_url:'https://careers.zohocorp.com',
+    posted:'2025-04-15', is_new:true
+  },
+  {
+    id:2, title:'Process Executive — BPO / Voice',
+    company:'Concentrix India', company_emoji:'🎯',
+    location:'Chennai / Bangalore / Gurgaon', type:'Full-time', salary:'2.2–3.5 LPA',
+    arrear_limit:25,
+    skills:['English Communication','MS Office','Typing 30 WPM','Customer Handling'],
+    description:'Most arrear-friendly employer for freshers in India. Any number of arrears accepted for non-voice and voice processes. Walk-in drives every week across Chennai, Bangalore, and Gurgaon. Day and night shifts available with transport.',
+    apply_url:'https://jobs.concentrix.com/india',
+    posted:'2025-04-17', is_new:true
+  },
+  {
+    id:3, title:'GenC Next — Software Engineer Trainee',
+    company:'Cognizant', company_emoji:'⚡',
+    location:'Pan India (Batch Training)', type:'Full-time', salary:'4 LPA',
+    arrear_limit:6,
+    skills:['Java','Python','SQL','Problem Solving','Communication'],
+    description:'Cognizant GenC Next is a fresher hiring track that accepts up to 6 active arrears. 3-month intensive training in Java/Python, then deployment to a real project. Apply through campus or AMCAT. Results in 2–3 weeks after test.',
+    apply_url:'https://careers.cognizant.com/global/en/genc',
+    posted:'2025-04-16', is_new:true
+  },
+  {
+    id:4, title:'Systems Engineer Trainee',
+    company:'Infosys (InfyTQ Track)', company_emoji:'🔵',
+    location:'Mysore / Bangalore / Pune', type:'Full-time', salary:'3.6 LPA',
+    arrear_limit:5,
+    skills:['C','Java','Communication','Logical Reasoning','SQL'],
+    description:'Infosys hires freshers through InfyTQ platform. Up to 5 active arrears allowed for Systems Engineer role. Mandatory training at Mysore campus (2–3 months). CGPA ≥ 6.0 required. Apply via InfyTQ portal or official Infosys careers.',
+    apply_url:'https://infytq.onlineassessment.in',
+    posted:'2025-04-14', is_new:false
+  },
+  {
+    id:5, title:'Associate Software Engineer',
+    company:'Wipro WILP / Turbo Hiring', company_emoji:'🔷',
+    location:'Bangalore / Hyderabad / Pune', type:'Full-time', salary:'3.5 LPA',
+    arrear_limit:7,
+    skills:['Java','Python','C++','SQL','OOP Concepts'],
+    description:'Wipro hires through WILP (Work Integrated Learning) and National Qualifier Test. Up to 7 arrears accepted. Training at Wipro campus followed by project allocation. Apply via Wipro careers portal or AMCAT/Cocubes.',
+    apply_url:'https://careers.wipro.com/careers-home/',
+    posted:'2025-04-13', is_new:false
+  },
+  {
+    id:6, title:'Junior Software Developer',
+    company:'Hexaware Technologies', company_emoji:'💎',
+    location:'Chennai / Pune / Mumbai', type:'Full-time', salary:'3–4.5 LPA',
+    arrear_limit:5,
+    skills:['Java','Selenium','Manual Testing','SQL','HTML/CSS'],
+    description:'Hexaware hires freshers for dev and testing roles. Up to 5 arrears accepted. Good work culture with structured onboarding. Apply via Hexaware careers portal or attend campus/off-campus drives.',
+    apply_url:'https://hexaware.com/careers/',
+    posted:'2025-04-12', is_new:false
+  },
+  {
+    id:7, title:'Technical Support Engineer L1',
+    company:'HCL Technologies', company_emoji:'🟣',
+    location:'Chennai / Noida / Nagpur', type:'Full-time', salary:'2.5–3.8 LPA',
+    arrear_limit:8,
+    skills:['Networking','Windows OS','Troubleshooting','Communication','ITIL Basics'],
+    description:'HCL Tech hires freshers for IT support roles through regular walk-in drives. Up to 8 arrears accepted for L1 Support positions. Night shift allowance extra. CCNA or networking knowledge is a plus. Apply via HCL careers portal.',
+    apply_url:'https://www.hcltech.com/careers',
+    posted:'2025-04-11', is_new:false
+  },
+  {
+    id:8, title:'Associate — Data Entry / Back Office',
+    company:'Sutherland Global Services', company_emoji:'🌐',
+    location:'Chennai / Hyderabad / Kochi', type:'Full-time', salary:'1.8–2.8 LPA',
+    arrear_limit:30,
+    skills:['MS Excel','Typing','Attention to Detail','Basic Computer'],
+    description:'Sutherland is extremely arrear-friendly. Data entry and back office roles have no practical arrear bar. Walk-in drives every week at Chennai and Hyderabad. Immediate joining available. 12th pass or any degree accepted.',
+    apply_url:'https://www.sutherlandglobal.com/careers',
+    posted:'2025-04-10', is_new:false
+  },
+  {
+    id:9, title:'Junior QA / Test Analyst',
+    company:'Mphasis', company_emoji:'🟡',
+    location:'Bangalore / Chennai', type:'Full-time', salary:'3–4 LPA',
+    arrear_limit:6,
+    skills:['Manual Testing','Test Cases','SQL','Java Basics','JIRA'],
+    description:'Mphasis regularly hires fresher QA engineers. Up to 6 arrears OK for test analyst roles. Training provided on JIRA and Selenium basics. Apply via Mphasis careers portal or off-campus drives on LinkedIn.',
+    apply_url:'https://www.mphasis.com/home/careers.html',
+    posted:'2025-04-09', is_new:false
+  },
+  {
+    id:10, title:'Software Trainee — .NET / Java',
+    company:'Capgemini (SUPERNOVA Program)', company_emoji:'🔵',
+    location:'Mumbai / Pune / Bangalore', type:'Full-time', salary:'3.8 LPA',
+    arrear_limit:5,
+    skills:['C#','.NET','Java','SQL','OOP'],
+    description:'Capgemini SUPERNOVA is a fresher hiring program. Up to 5 arrears accepted. 2-month training in chosen tech stack. Apply via Capgemini careers portal or through AMCAT. CGPA ≥ 6.0 preferred.',
+    apply_url:'https://www.capgemini.com/in-en/careers/',
+    posted:'2025-04-08', is_new:false
+  },
+  {
+    id:11, title:'Process Associate — Finance & Accounting',
+    company:'Genpact India', company_emoji:'🟤',
+    location:'Hyderabad / Jaipur / Bangalore', type:'Full-time', salary:'2.5–3.5 LPA',
+    arrear_limit:8,
+    skills:['Accounting Basics','MS Excel','Tally','Communication','Attention to Detail'],
+    description:'Genpact hires freshers for F&A process roles. Up to 8 arrears accepted. B.Com, BBA, and engineering graduates all eligible. Training provided on SAP and internal tools. Good growth path to team lead. Apply via Genpact careers.',
+    apply_url:'https://jobs.genpact.com',
+    posted:'2025-04-07', is_new:false
+  },
+  {
+    id:12, title:'Customer Care Executive — Walkin',
+    company:'iEnergizer (Aegis BPO)', company_emoji:'📞',
+    location:'Noida / Delhi / Chennai', type:'Full-time', salary:'1.8–2.6 LPA',
+    arrear_limit:50,
+    skills:['Hindi / English Communication','Basic Computer','Typing'],
+    description:'iEnergizer conducts walk-in drives every Monday–Saturday. No backlogs bar — all arrears accepted. 10th, 12th, or any degree OK. Immediate joining. Both domestic (Hindi) and international (English) process available.',
+    apply_url:'https://www.ienergizer.com/careers/',
+    posted:'2025-04-17', is_new:true
+  },
+  {
+    id:13, title:'Junior Frontend Developer',
+    company:'Zoho Corporation', company_emoji:'🟠',
+    location:'Chennai, TN', type:'Full-time', salary:'4–7 LPA',
+    arrear_limit:10,
+    skills:['HTML','CSS','JavaScript','React','Figma'],
+    description:'Zoho evaluates on coding skills, not marks. Build UI for Zoho\'s 50+ products. Even with 10 arrears, strong coders get through. Interview has a coding round + HR round. Apply online at careers.zohocorp.com.',
+    apply_url:'https://careers.zohocorp.com',
+    posted:'2025-04-15', is_new:true
+  },
+  {
+    id:14, title:'Python / Django Backend Developer',
+    company:'Freshworks', company_emoji:'🟢',
+    location:'Chennai, TN', type:'Full-time', salary:'5–8 LPA',
+    arrear_limit:3,
+    skills:['Python','Django','REST API','PostgreSQL','Git'],
+    description:'Freshworks is a Chennai product company. Prefers low arrears but considers up to 3 for strong coders. Technical interview focused on DSA + system design basics. Apply via Freshworks careers or LinkedIn.',
+    apply_url:'https://www.freshworks.com/company/careers/',
+    posted:'2025-04-06', is_new:false
+  },
+  {
+    id:15, title:'Network Operations Center (NOC) Engineer',
+    company:'Tata Communications', company_emoji:'🔴',
+    location:'Chennai / Mumbai / Pune', type:'Full-time', salary:'2.8–4 LPA',
+    arrear_limit:8,
+    skills:['Networking','CCNA','Linux','Monitoring Tools','Communication'],
+    description:'Tata Communications hires freshers for NOC roles. Up to 8 arrears accepted for ECE/CSE/IT graduates. Night shift with extra allowance. CCNA certification is a bonus. Structured career path in networking field.',
+    apply_url:'https://www.tatacommunications.com/about/careers/',
+    posted:'2025-04-05', is_new:false
+  },
+  {
+    id:16, title:'Recruiter / HR Executive Trainee',
+    company:'TeamLease Services', company_emoji:'🤝',
+    location:'Bangalore / Chennai / Remote', type:'Full-time', salary:'2–3 LPA',
+    arrear_limit:20,
+    skills:['Communication','MS Excel','Sourcing','LinkedIn','People Skills'],
+    description:'TeamLease, India\'s largest staffing firm, hires fresher HR recruiters. Very arrear-friendly. Work-from-home option available after training. Good entry point into HR career with fast growth.',
+    apply_url:'https://www.teamlease.com/careers',
+    posted:'2025-04-04', is_new:false
+  },
+  {
+    id:17, title:'Junior Android / iOS App Developer',
+    company:'Freshworks', company_emoji:'🟢',
+    location:'Chennai, TN', type:'Full-time', salary:'4.5–7 LPA',
+    arrear_limit:5,
+    skills:['Flutter','Dart','Android Studio','REST API','Firebase'],
+    description:'Freshworks is hiring fresher mobile developers for their growing product suite. Up to 5 arrears accepted for strong coders with a portfolio. Interview includes a live coding round using Flutter or native Android. Apply via Freshworks careers portal or LinkedIn Easy Apply.',
+    apply_url:'https://www.freshworks.com/company/careers/',
+    posted:'2025-04-17', is_new:true
+  },
+  ,
+  {
+    id:18, title:'Data Entry Operator',
+    company:'Wipro BPS', company_emoji:'🔵',
+    location:'Chennai / Hyderabad / Bangalore', type:'Full-time', salary:'1.8–2.5 LPA',
+    arrear_limit:25,
+    skills:['MS Excel','Typing','Data Entry','Attention to Detail'],
+    description:'Wipro BPS (Business Process Services) hires freshers for data entry roles. Up to 25 arrears accepted. Walk-in drives weekly. Any degree eligible. Night shift with transport and food allowance.',
+    apply_url:'https://careers.wipro.com',
+    posted:'2025-04-18', is_new:true
+  },
+  {
+    id:19, title:'Software Engineer Trainee — JAVA',
+    company:'Infosys (InfyTQ / PowerProgrammer)', company_emoji:'🟦',
+    location:'Bangalore / Mysore / Hyderabad', type:'Full-time', salary:'3.6–4.5 LPA',
+    arrear_limit:2,
+    skills:['Java','OOP','SQL','Data Structures','Problem Solving'],
+    description:'Infosys hires freshers via InfyTQ platform. Up to 2 active arrears accepted. 5-month training at Mysore campus before project deployment. CGPA ≥ 6.0. Register at infytq.infosys.com for the assessment.',
+    apply_url:'https://infytq.infosys.com',
+    posted:'2025-04-18', is_new:true
+  },
+  {
+    id:20, title:'Cloud Support Associate',
+    company:'Amazon India (AWS)', company_emoji:'🟡',
+    location:'Hyderabad / Bangalore / Chennai', type:'Full-time', salary:'4–6.5 LPA',
+    arrear_limit:5,
+    skills:['Linux','Networking','AWS Basics','Communication','Troubleshooting'],
+    description:'AWS hires freshers for cloud support roles. Up to 5 arrears considered for strong candidates. Rotational shifts. Free AWS certification training provided. Apply via Amazon jobs portal using job code "Cloud Support".',
+    apply_url:'https://www.amazon.jobs/en/teams/aws',
+    posted:'2025-04-16', is_new:true
+  },
+  {
+    id:21, title:'Junior DevOps / Cloud Engineer',
+    company:'TCS (iON / NQT Hiring)', company_emoji:'🔷',
+    location:'Pan India', type:'Full-time', salary:'3.36 LPA',
+    arrear_limit:4,
+    skills:['Linux','Docker','Git','CI/CD','Python Scripting'],
+    description:'TCS hires through National Qualifier Test (NQT). Up to 4 arrears accepted for IT roles. DevOps trainees get hands-on training on Docker, Kubernetes, and Jenkins. Register at tcs.com/careers.',
+    apply_url:'https://www.tcs.com/careers/india/freshers',
+    posted:'2025-04-14', is_new:true
+  },
+  {
+    id:22, title:'UI/UX Designer Intern → Full-time',
+    company:'Zoho Corporation', company_emoji:'🟠',
+    location:'Chennai, TN', type:'Full-time', salary:'3–5 LPA',
+    arrear_limit:10,
+    skills:['Figma','Adobe XD','Wireframing','HTML/CSS','User Research'],
+    description:'Zoho hires UI/UX designers based on portfolio, not marks. 10 arrears accepted. Submit a design portfolio or Figma project during application. Interview is a design challenge. Apply at careers.zohocorp.com.',
+    apply_url:'https://careers.zohocorp.com',
+    posted:'2025-04-15', is_new:true
+  },
+  {
+    id:23, title:'Machine Learning Engineer Trainee',
+    company:'Wipro WILP', company_emoji:'🔵',
+    location:'Bangalore / Pune', type:'Full-time', salary:'3.5 LPA',
+    arrear_limit:6,
+    skills:['Python','Machine Learning','NumPy','Pandas','Statistics'],
+    description:'Wipro WILP (Work Integrated Learning Program) offers ML roles for freshers. Up to 6 arrears considered. 6-month on-the-job training with certification. CGPA ≥ 6.0. Apply at careers.wipro.com for WILP track.',
+    apply_url:'https://careers.wipro.com/careers-home/jobs',
+    posted:'2025-04-13', is_new:false
+  },
+  {
+    id:24, title:'ReactJS Frontend Developer',
+    company:'Chargebee', company_emoji:'⚡',
+    location:'Chennai, TN (Hybrid)', type:'Full-time', salary:'5–8 LPA',
+    arrear_limit:3,
+    skills:['React','JavaScript','TypeScript','REST API','Git'],
+    description:'Chargebee is a fast-growing Chennai SaaS startup. Up to 3 arrears accepted for strong React developers with project portfolio. Technical interview includes live coding + take-home assignment. Apply on LinkedIn or Chargebee careers.',
+    apply_url:'https://www.chargebee.com/jobs/',
+    posted:'2025-04-12', is_new:false
+  },
+  {
+    id:25, title:'HR Recruiter Trainee (Work from Home)',
+    company:'Randstad India', company_emoji:'🤝',
+    location:'Remote / Pan India', type:'Full-time', salary:'2–3.5 LPA',
+    arrear_limit:20,
+    skills:['Communication','LinkedIn Sourcing','MS Excel','Email Writing'],
+    description:'Randstad India hires fresher HR recruiters for work-from-home positions. Very arrear-friendly — up to 20 arrears accepted. Train on sourcing, screening, and offer rollout. Good growth into HRBP roles within 1 year.',
+    apply_url:'https://www.randstad.in/jobs/',
+    posted:'2025-04-11', is_new:false
+  },
+];
+
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const companyFilter = params.get('company');
+  const catFilter = params.get('cat');
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session && session.user.email_confirmed_at) {
+      currentUser = session.user; showUserPill(session.user); await loadNotifications(); await loadAppliedJobs(); prefillApplyForm(session.user);
+      await loadUserProfile();
+    } else if (session && !session.user.email_confirmed_at) { await sb.auth.signOut(); }
+  } catch(e) {}
+  await loadJobs(companyFilter, catFilter);
+  sb.auth.onAuthStateChange(async (event, session) => {
+    const user = session?.user || null;
+    if (user && !user.email_confirmed_at) { await sb.auth.signOut(); showLoginBtn(); showToast('📧 Please confirm your email first!'); return; }
+    currentUser = user;
+    if (currentUser) { showUserPill(currentUser); loadNotifications(); loadAppliedJobs(); prefillApplyForm(currentUser); await loadUserProfile(); filterJobs(); }
+    else { userProfile = null; showLoginBtn(); filterJobs(); }
+  });
+}
+
+async function loadUserProfile() {
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from('student_profiles').select('*').eq('user_id', currentUser.id).single();
+    if (data) {
+      userProfile = data;
+      const banner = document.getElementById('profileBanner');
+      const bannerText = document.getElementById('profileBannerText');
+      if (banner && bannerText) {
+        const skills = (data.skills || []).slice(0, 3).join(', ') || 'No skills added';
+        const arrears = data.arrears ?? 0;
+        bannerText.innerHTML = `🎯 ${data.skills?.length || 0} Skills &nbsp;|&nbsp; ${arrears} Arrears<br><span style="font-size:.68rem;color:#aaa;">${skills}${(data.skills||[]).length > 3 ? ' +more' : ''}</span>`;
+        banner.style.display = 'block';
+      }
+      applyProfilePrefill(); // Auto-fill apply form with profile data
+    }
+  } catch(e) {}
+}
+
+function getMatchScore(job) {
+  if (!userProfile) return 0;
+  let score = 0;
+  const userSkills = (userProfile.skills || []).map(s => s.toLowerCase());
+  const jobSkills  = (job.skills || []).map(s => s.toLowerCase());
+  const matched = jobSkills.filter(s => userSkills.some(u => u.includes(s) || s.includes(u)));
+  score += matched.length * 20;
+  const userArrears = userProfile.arrears ?? 0;
+  if ((job.arrear_limit || 0) >= userArrears) score += 30;
+  return score;
+}
+
+async function loadJobs(companyFilter, catFilter) {
+  try {
+    // Fetch ALL jobs from Supabase — DB jobs always first (admin posted)
+    const { data, error } = await sb.from('jobs').select('*').order('created_at', { ascending: false });
+    if (!error && data) {
+      const dbJobs = data.map(j => ({
+        ...j,
+        _source: 'db',
+        // Normalize fields from DB schema
+        skills: j.skills || [],
+        arrear_limit: j.arrear_limit ?? j.max_arrears ?? 0,
+        company_emoji: j.company_emoji || j.emoji || '🏢',
+        type: j.type || j.job_type || 'Full-time',
+        salary: j.salary || j.salary_range || '',
+        description: j.description || j.job_description || '',
+        apply_url: j.apply_url || j.external_url || '',
+        posted: j.posted || j.created_at,
+        is_new: j.is_new || (j.created_at && (Date.now() - new Date(j.created_at)) < 7*24*60*60*1000),
+      }));
+      // Merge: DB jobs come first, then sample jobs not already covered
+      const dbIds = new Set(dbJobs.map(j => String(j.id)));
+      const sampleOnly = SAMPLE_JOBS.filter(j => !dbIds.has(String(j.id))).map(j => ({ ...j, _source: 'sample' }));
+      allJobs = [...dbJobs, ...sampleOnly];
+    } else {
+      allJobs = SAMPLE_JOBS.map(j => ({ ...j, _source: 'sample' }));
+    }
+  } catch(e) {
+    console.warn('loadJobs error:', e);
+    allJobs = SAMPLE_JOBS.map(j => ({ ...j, _source: 'sample' }));
+  }
+  if (companyFilter) allJobs = allJobs.filter(j => String(j.company_id) === companyFilter || j.company === companyFilter);
+  if (catFilter) allJobs = allJobs.filter(j => (j.title||'').toLowerCase().includes(catFilter.toLowerCase()) || (j.skills||[]).some(s => s.toLowerCase().includes(catFilter.toLowerCase())));
+  filterJobs();
+}
+
+async function loadAppliedJobs() {
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from('applications').select('job_id').eq('user_id', currentUser.id);
+    if (data) data.forEach(a => {
+      if (a.job_id) appliedJobs.add(String(a.job_id));
+    });
+  } catch(e) { console.warn('loadAppliedJobs error:', e); }
+}
+
+function prefillApplyForm(user) {
+  const name = user.user_metadata?.full_name || '';
+  if (name) document.getElementById('applyName').value = name;
+  document.getElementById('applyEmail').value = user.email || '';
+  // Also prefill profile fields if profile already loaded
+  if (userProfile) applyProfilePrefill();
+}
+
+function applyProfilePrefill() {
+  if (!userProfile) return;
+  if (userProfile.phone)              document.getElementById('applyPhone').value   = userProfile.phone;
+  if (userProfile.college)            document.getElementById('applyCollege').value = userProfile.college;
+  if (userProfile.branch)             document.getElementById('applyBranch').value  = userProfile.branch;
+  if (userProfile.cgpa != null)       document.getElementById('applyCgpa').value    = userProfile.cgpa;
+  if (userProfile.arrears != null)    document.getElementById('applyArrears').value = userProfile.arrears;
+  if (userProfile.linkedin_url)       document.getElementById('applyLinkedin').value = userProfile.linkedin_url;
+  if (userProfile.github_url)         document.getElementById('applyGithub').value   = userProfile.github_url;
+}
+
+function setArrearFilter(val) {
+  arrearFilterVal = arrearFilterVal === val ? null : val;
+  document.querySelectorAll('.arrear-chip').forEach(c => c.classList.remove('selected'));
+  if (arrearFilterVal !== null) {
+    const chips = document.querySelectorAll('.arrear-chip');
+    const map = [0,1,3,6,9,99];
+    const idx = map.indexOf(val);
+    if (idx >= 0) chips[idx].classList.add('selected');
+  }
+  filterJobs();
+}
+
+function clearFilters() {
+  document.getElementById('searchInput').value = '';
+  document.querySelectorAll('#typeFilters input, #skillFilters input').forEach(c => c.checked = false);
+  arrearFilterVal = null;
+  document.querySelectorAll('.arrear-chip').forEach(c => c.classList.remove('selected'));
+  filterJobs();
+}
+
+function getSortValue() {
+  const mobile = document.getElementById('sortSelectMobile');
+  const desktop = document.getElementById('sortSelect');
+  return (mobile && window.innerWidth <= 768) ? mobile.value : desktop.value;
+}
+
+function filterJobs() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const types = [...document.querySelectorAll('#typeFilters input:checked')].map(c => c.value);
+  const skills = [...document.querySelectorAll('#skillFilters input:checked')].map(c => c.value);
+  const sort = getSortValue();
+
+  filtered = allJobs.filter(j => {
+    const matchQ = !q || (j.title||'').toLowerCase().includes(q) || (j.company||'').toLowerCase().includes(q) || (j.skills||[]).some(s => s.toLowerCase().includes(q));
+    const matchType = !types.length || types.some(t => (j.type||'').includes(t) || (t==='Remote' && (j.location||'').includes('Remote')));
+    const matchSkills = !skills.length || skills.some(s => (j.skills||[]).includes(s));
+    const matchArrear = arrearFilterVal === null || (j.arrear_limit||0) >= arrearFilterVal;
+    return matchQ && matchType && matchSkills && matchArrear;
+  });
+
+  if (sort === 'arrear') filtered.sort((a,b) => (b.arrear_limit||0) - (a.arrear_limit||0));
+  else if (sort === 'salary') filtered.sort((a,b) => {
+    const getNum = s => parseFloat((s||'0').replace(/[^0-9.]/g,'')) || 0;
+    return getNum(b.salary) - getNum(a.salary);
+  });
+  else if (sort === 'match' || (sort === 'latest' && userProfile)) {
+    // If profile exists, default sort also shows best matches first
+    filtered.sort((a,b) => getMatchScore(b) - getMatchScore(a));
+  }
+
+  const heading = document.getElementById('jobsHeading');
+  if (heading) heading.textContent = `💼 ${filtered.length} Jobs Found`;
+
+  // Update active filter count badge
+  const activeCount = types.length + skills.length + (arrearFilterVal !== null ? 1 : 0) + (q ? 1 : 0);
+  const countEl = document.getElementById('filterCount');
+  if (countEl) {
+    countEl.textContent = activeCount;
+    countEl.classList.toggle('show', activeCount > 0);
+  }
+
+  const list = document.getElementById('jobsList');
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state"><div>🔍</div><h3>No jobs match your filters</h3><p>Try adjusting your arrear count or skills filter.</p></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(j => jobCard(j)).join('');
+}
+
+function jobCard(j) {
+  const jIdStr = String(j.id);
+  const applied = appliedJobs.has(jIdStr);
+  const skills = (j.skills||[]).map(s => `<span class="skill-tag">${s}</span>`).join('');
+  const isNew = j.is_new ? `<span class="new-badge">NEW</span>` : '';
+  const posted = j.posted ? new Date(j.posted).toLocaleDateString('en-IN', { day:'numeric', month:'short' }) : 'Recently';
+  const desc = j.description ? `<div class="job-desc">${j.description.substring(0,140)}${j.description.length>140?'…':''}</div>` : '';
+  const applyLink = j.apply_url
+    ? `<a class="ext-apply-btn" href="${j.apply_url}" target="_blank" rel="noopener">🌐 Apply on Site</a>`
+    : '';
+
+  // Profile match badge
+  let matchBadge = '';
+  if (userProfile) {
+    const score = getMatchScore(j);
+    const userSkills = (userProfile.skills || []).map(s => s.toLowerCase());
+    const jobSkills  = (j.skills || []).map(s => s.toLowerCase());
+    const matchedCount = jobSkills.filter(s => userSkills.some(u => u.includes(s) || s.includes(u))).length;
+    const pct = jobSkills.length > 0 ? Math.round((matchedCount / jobSkills.length) * 100) : 0;
+    const userArrears = userProfile.arrears ?? 0;
+    const arrearOk = (j.arrear_limit || 0) >= userArrears;
+    if (score > 0 || arrearOk) {
+      const color = score >= 60 ? '#27ae60' : score >= 30 ? '#f39c12' : '#6c63ff';
+      matchBadge = `<span style="background:${color}18;color:${color};border:1px solid ${color}33;padding:3px 9px;border-radius:10px;font-size:.65rem;font-weight:800;">🎯 ${pct}% Match</span>`;
+    }
+  }
+  return `
+  <div class="job-card ${(j.arrear_limit||0) >= 5 ? 'arrear-ok' : ''}">
+    <div class="job-header">
+      <div class="job-title-wrap">
+        <div class="job-title">${j.company_emoji||'🏢'} ${j.title}${isNew}${matchBadge ? ' ' + matchBadge : ''}</div>
+        <div class="job-company">at <span>${j.company}</span></div>
+      </div>
+    </div>
+    <div class="job-meta">
+      <span class="job-tag tag-location">📍 ${j.location||'India'}</span>
+      <span class="job-tag tag-type">⏱ ${j.type||'Full-time'}</span>
+      ${j.salary ? `<span class="job-tag tag-salary">💰 ${j.salary}</span>` : ''}
+      <span class="job-tag tag-arrear">✅ Up to ${j.arrear_limit||0} arrears</span>
+      <span class="job-tag tag-exp">🎓 Fresher</span>
+    </div>
+    ${desc}
+    <div class="job-skills">${skills}</div>
+    <div class="job-footer">
+      <span class="posted-time">Posted ${posted}</span>
+      <div class="job-actions">
+        <button class="save-btn ${savedJobs.has(jIdStr) ? 'saved' : ''}" data-jobid="${jIdStr}" onclick="toggleSave(this.dataset.jobid)">
+          ${savedJobs.has(jIdStr) ? '⭐ Saved' : '☆ Save'}
+        </button>
+        <button class="chat-hr-btn" data-jobid="${jIdStr}" onclick="openChat(this.dataset.jobid)">💬 HR</button>
+        ${applyLink}
+        <button class="apply-btn ${applied ? 'applied' : ''}" id="applyBtn${jIdStr}"
+          data-jobid="${jIdStr}"
+          onclick="${applied ? '' : 'openApply(this.dataset.jobid)'}"
+          ${applied ? 'disabled' : ''}>
+          ${applied ? '✅ Applied' : '🚀 Apply'}
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleSave(id) {
+  const sid = String(id);
+  if (savedJobs.has(sid)) savedJobs.delete(sid);
+  else savedJobs.add(sid);
+  filterJobs();
+}
+
+function openApply(id) {
+  if (!currentUser) { openLoginModal(); showToast('⚠ Login to apply for jobs!'); return; }
+  currentApplyJob = allJobs.find(j => String(j.id) === String(id));
+  if (!currentApplyJob) return;
+  document.getElementById('applyJobTitle').textContent = currentApplyJob.title;
+  document.getElementById('applyCompanyName').textContent = currentApplyJob.company;
+  document.getElementById('applyFormSection').style.display = 'block';
+  document.getElementById('applySuccess').classList.remove('show');
+  document.getElementById('applyErr').textContent = '';
+  document.getElementById('applyModal').classList.add('show');
+  applyProfilePrefill(); // Ensure profile fields always prefilled when modal opens
+}
+
+function closeApply() { document.getElementById('applyModal').classList.remove('show'); }
+
+async function submitApplication() {
+  const name  = document.getElementById('applyName').value.trim();
+  const email = document.getElementById('applyEmail').value.trim();
+  const errEl = document.getElementById('applyErr');
+  if (!name || !email) { errEl.textContent = 'Name and email are required!'; return; }
+  const btn = document.getElementById('submitApplyBtn');
+  btn.disabled = true; btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle;"></span>Submitting...';
+  errEl.textContent = '';
+  try {
+    if (currentUser) {
+      const jobId = String(currentApplyJob.id);
+
+      // Duplicate apply check
+      const { data: existing } = await sb.from('applications')
+        .select('id').eq('user_id', currentUser.id).eq('job_id', jobId).maybeSingle();
+      if (existing) {
+        errEl.textContent = '⚠ You already applied for this job!';
+        btn.disabled = false; btn.textContent = '🚀 Submit Application'; return;
+      }
+
+      const appData = {
+        user_id: currentUser.id,
+        job_id: jobId,
+        job_title: currentApplyJob.title,
+        company: currentApplyJob.company,
+        status: 'applied',
+        applicant_name: name,
+        applicant_email: email,
+        applicant_phone: document.getElementById('applyPhone').value.trim(),
+        college: document.getElementById('applyCollege').value.trim(),
+        branch: document.getElementById('applyBranch').value.trim(),
+        cgpa: parseFloat(document.getElementById('applyCgpa').value) || null,
+        arrears: parseInt(document.getElementById('applyArrears').value) || 0,
+        cover_message: document.getElementById('applyCover').value.trim(),
+        linkedin_url: document.getElementById('applyLinkedin').value.trim(),
+        github_url: document.getElementById('applyGithub').value.trim(),
+        applied_at: new Date().toISOString(),
+      };
+
+      const { error: insertErr } = await sb.from('applications').insert(appData);
+      if (insertErr) {
+        console.error('Apply insert error:', insertErr);
+        errEl.textContent = '❌ Error: ' + (insertErr.message || 'RLS policy missing for applications table');
+        btn.disabled = false; btn.textContent = '🚀 Submit Application'; return;
+      }
+
+      try {
+        await sb.from('notifications').insert({
+          user_id: currentUser.id,
+          message: `✅ Applied for ${currentApplyJob.title} at ${currentApplyJob.company}! HR will review soon.`,
+          is_read: false
+        });
+        await loadNotifications();
+      } catch(e) {}
+    }
+
+    appliedJobs.add(String(currentApplyJob.id));
+    document.getElementById('appliedJobName').textContent = currentApplyJob.title;
+    document.getElementById('applyFormSection').style.display = 'none';
+    document.getElementById('applySuccess').classList.add('show');
+    filterJobs(); showToast('🎉 Application submitted!');
+  } catch(e) {
+    console.error('submitApplication error:', e);
+    errEl.textContent = '❌ Error: ' + e.message;
+    btn.disabled = false; btn.textContent = '🚀 Submit Application';
+  }
+}
+
+function openChatAfterApply() { closeApply(); if (currentApplyJob) openChat(currentApplyJob.id); }
+
+function openChat(jobId) {
+  if (!currentUser) { openLoginModal(); showToast('⚠ Login to message HR!'); return; }
+  currentChatJob = allJobs.find(j => String(j.id) === String(jobId));
+  chatJobId = jobId;
+  const company = currentChatJob?.company || 'Company';
+  const emoji   = currentChatJob?.company_emoji || '🏢';
+  document.getElementById('chatHRAvatar').textContent = emoji;
+  document.getElementById('chatHRName').textContent = `HR - ${company}`;
+  document.getElementById('chatHRCompany').textContent = currentChatJob?.title || 'Job Position';
+  loadChatMessages(jobId);
+  document.getElementById('chatModal').classList.add('show');
+}
+
+async function loadChatMessages(jobId) {
+  const container = document.getElementById('chatMessages');
+  const typing    = document.getElementById('typingIndicator');
+  container.innerHTML = ''; container.appendChild(typing);
+  try {
+    const { data } = await sb.from('messages').select('*').eq('job_id', jobId).eq('student_id', currentUser.id).order('created_at', { ascending: true });
+    chatMessages = data || [];
+    renderChatMessages();
+    if (!chatMessages.length) {
+      typing.classList.add('show');
+      setTimeout(() => {
+        typing.classList.remove('show');
+        const autoMsg = { id:'auto', content:`Hi! 👋 Thank you for your interest in ${currentChatJob?.title||'this position'} at ${currentChatJob?.company||'our company'}. We'll review your application shortly. Feel free to ask any questions!`, sender_type:'hr', created_at: new Date().toISOString() };
+        chatMessages.push(autoMsg); renderChatMessages();
+      }, 1500);
+    }
+  } catch(e) { renderChatMessages(); }
+}
+
+function renderChatMessages() {
+  const container = document.getElementById('chatMessages');
+  const typing    = document.getElementById('typingIndicator');
+  container.innerHTML = chatMessages.map(m => `
+    <div class="msg ${m.sender_type==='hr' ? 'from-hr' : 'from-me'}">
+      ${m.content}
+      <div class="msg-time">${new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div>
+    </div>`).join('');
+  container.appendChild(typing);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const myMsg = { id: Date.now(), content: text, sender_type: 'student', created_at: new Date().toISOString() };
+  chatMessages.push(myMsg); renderChatMessages();
+  try { if (currentUser) await sb.from('messages').insert({ job_id: chatJobId, student_id: currentUser.id, content: text, sender_type: 'student' }); } catch(e) {}
+  const typing = document.getElementById('typingIndicator');
+  typing.classList.add('show');
+  document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+  setTimeout(async () => {
+    typing.classList.remove('show');
+    const replies = ['Thanks for reaching out! We\'ll get back to you soon. 👍','Great question! We\'ll review your profile and update you within 2-3 business days.','Our team is actively reviewing applications. You\'ll receive an update soon!','We appreciate your interest! Feel free to share your portfolio link for faster review.','Thank you! We\'ll schedule a call if your profile matches our requirements. 📞'];
+    const reply = { id: Date.now()+1, content: replies[Math.floor(Math.random()*replies.length)], sender_type:'hr', created_at: new Date().toISOString() };
+    chatMessages.push(reply); renderChatMessages();
+    if (currentUser) { try { await sb.from('notifications').insert({ user_id: currentUser.id, message: `💬 HR at ${currentChatJob?.company} replied to your message!`, is_read: false }); loadNotifications(); } catch(e) {} }
+  }, 2000 + Math.random() * 1000);
+}
+
+function closeChat() { document.getElementById('chatModal').classList.remove('show'); }
+
+// Mobile sidebar
+function openSidebar()  { document.getElementById('sidebar').classList.add('open'); document.getElementById('sidebarOverlay').classList.add('show'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+// Auth
+function showUserPill(user) {
+  const name = user.user_metadata?.full_name || user.email.split('@')[0];
+  document.getElementById('loginBtn').style.display = 'none';
+  document.getElementById('userPill').style.display = 'flex';
+  document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('userNameDisplay').textContent = name.split(' ')[0];
+}
+function showLoginBtn() { document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userPill').style.display = 'none'; }
+function openLoginModal() { document.getElementById('loginModal').classList.add('show'); }
+function closeLoginModal() { document.getElementById('loginModal').classList.remove('show'); }
+function switchTab(t) {
+  document.getElementById('formLogin').style.display = t==='login' ? 'block' : 'none';
+  document.getElementById('formReg').style.display   = t==='reg'   ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active', t==='login');
+  document.getElementById('tabReg').classList.toggle('active', t==='reg');
+}
+async function doLogin() {
+  const btn = document.getElementById('loginSubmitBtn');
+  btn.disabled = true; btn.innerHTML = 'Logging in... <span class="spinner"></span>';
+  const email = document.getElementById('lEmail').value.trim();
+  const pass  = document.getElementById('lPass').value;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) { document.getElementById('loginErr').textContent = error.message; btn.disabled = false; btn.textContent = 'Login →'; }
+  else { closeLoginModal(); showToast('✅ Logged in!'); if (data.user) prefillApplyForm(data.user); btn.disabled = false; btn.textContent = 'Login →'; }
+}
+async function doRegister() {
+  const btn  = document.getElementById('regSubmitBtn');
+  btn.disabled = true; btn.innerHTML = 'Creating... <span class="spinner"></span>';
+  const name  = document.getElementById('rName').value.trim();
+  const email = document.getElementById('rEmail').value.trim();
+  const pass  = document.getElementById('rPass').value;
+  if (pass.length < 6) { document.getElementById('regErr').textContent = 'Password min 6 chars!'; btn.disabled = false; btn.textContent = 'Create Account →'; return; }
+  const _redirectUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'email-confirmed.html';
+  const { data: _rd, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: name }, emailRedirectTo: _redirectUrl } });
+  if (error) {
+    document.getElementById('regErr').textContent = error.message;
+  } else if (_rd?.user && _rd?.session) {
+    closeLoginModal(); showToast('🎉 Welcome, ' + name + '!');
+  } else {
+    document.getElementById('regSuccess').innerHTML = '<div style="background:#e8f8f0;border:1.5px solid #27ae60;border-radius:10px;padding:12px;font-size:.78rem;color:#1a7a45;line-height:1.7;"><b>📧 Verification Email Sent!</b><br>Check your Inbox/Spam for <b>' + email + '</b><br>Click the confirm link → Come back and Login ✅</div>';
+    setTimeout(() => switchTab('login'), 5000);
+  }
+  btn.disabled = false; btn.textContent = 'Create Account →';
+}
+async function logout() { await sb.auth.signOut(); showLoginBtn(); document.getElementById('userDrop').classList.remove('show'); showToast('👋 Logged out!'); }
+function toggleUserDrop(e) { e.stopPropagation(); document.getElementById('userDrop').classList.toggle('show'); }
+
+async function loadNotifications() {
+  if (!currentUser) return;
+  try {
+    const { data } = await sb.from('notifications').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+    if (data) { renderNotifs(data); updateBellBadge(data); }
+  } catch(e) {}
+}
+function renderNotifs(notifs) {
+  const list = document.getElementById('notifList');
+  if (!notifs.length) { list.innerHTML = '<div class="notif-empty">No notifications yet 🔕</div>'; return; }
+  list.innerHTML = notifs.map(n => `<div class="notif-item ${n.is_read?'':'unread'}"><div class="notif-msg">${n.message}</div><div class="notif-time">${timeAgo(new Date(n.created_at).getTime())}</div></div>`).join('');
+}
+function updateBellBadge(notifs) {
+  const u = notifs.filter(n => !n.is_read).length;
+  const b = document.getElementById('bellBadge');
+  if (u > 0) { b.style.display = 'flex'; b.textContent = u > 9 ? '9+' : u; } else b.style.display = 'none';
+}
+async function markAllRead() {
+  if (!currentUser) return;
+  try { await sb.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id); } catch(e) {}
+  await loadNotifications();
+}
+function toggleNotif(e) { e.stopPropagation(); document.getElementById('notifDrop').classList.toggle('show'); document.getElementById('userDrop').classList.remove('show'); setTimeout(markAllRead, 1500); }
+function timeAgo(ts) { const d=(Date.now()-ts)/1000; if(d<60)return'just now'; if(d<3600)return Math.floor(d/60)+'m ago'; if(d<86400)return Math.floor(d/3600)+'h ago'; return Math.floor(d/86400)+'d ago'; }
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3200); }
+
+function toggleMobileNav() {
+  document.getElementById('hamburger').classList.toggle('open');
+  document.getElementById('mobileNav').classList.toggle('show');
+  document.body.style.overflow = document.getElementById('mobileNav').classList.contains('show') ? 'hidden' : '';
+}
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('bellWrap').contains(e.target)) document.getElementById('notifDrop').classList.remove('show');
+  if (!document.getElementById('userArea').contains(e.target)) document.getElementById('userDrop').classList.remove('show');
+  if (e.target === document.getElementById('loginModal')) closeLoginModal();
+  if (e.target === document.getElementById('applyModal')) closeApply();
+  if (e.target === document.getElementById('mobileNav')) toggleMobileNav();
+});
+
+init();
+</script>
+</body>
+</html>

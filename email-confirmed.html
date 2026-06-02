@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Confirmed — SkillsMatter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e;--navy2:#0f3460;--navy3:#16213e;
+  --gold:#ffcc00;--gold2:#ff9900;
+  --purple:#6c63ff;--teal:#48cfad;
+  --bg:#f0f2ff;--white:#fff;
+  --text:#1a1a2e;--muted:#888;
+}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text);
+  overflow:hidden;
+  position:relative;
+}
+
+/* Animated background blobs */
+body::before{
+  content:'';
+  position:fixed;top:-120px;right:-120px;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(108,99,255,.15),transparent 70%);
+  animation:float1 8s ease-in-out infinite;
+  pointer-events:none;
+}
+body::after{
+  content:'';
+  position:fixed;bottom:-100px;left:-100px;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(72,207,173,.12),transparent 70%);
+  animation:float2 10s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes float1{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(30px) scale(1.05)}}
+@keyframes float2{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-20px) scale(1.03)}}
+
+/* Card */
+.card{
+  background:#fff;
+  border-radius:28px;
+  padding:52px 44px;
+  width:480px;max-width:95vw;
+  text-align:center;
+  box-shadow:0 24px 64px rgba(26,26,46,.1);
+  position:relative;z-index:1;
+  animation:cardIn .5s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(32px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* Brand */
+.brand{display:inline-block;margin-bottom:36px;text-decoration:none;}
+.brand-name{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--navy);letter-spacing:-0.5px;}
+.brand-name span{color:var(--gold);}
+
+/* States */
+.state{display:none;}
+.state.active{display:block;}
+
+/* ── SUCCESS STATE ── */
+.icon-wrap{
+  width:100px;height:100px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),#2ecc71);
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.8rem;
+  margin:0 auto 28px;
+  box-shadow:0 16px 40px rgba(72,207,173,.35);
+  animation:bounceIn .6s cubic-bezier(.22,1,.36,1) .2s both;
+}
+@keyframes bounceIn{0%{transform:scale(0);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+
+.card h1{
+  font-family:'Syne',sans-serif;
+  font-size:1.9rem;font-weight:800;
+  color:var(--navy);margin-bottom:12px;line-height:1.2;
+}
+.card .sub{
+  font-size:.93rem;color:var(--muted);
+  line-height:1.7;margin-bottom:32px;
+}
+.card .sub strong{color:var(--navy);}
+
+/* User info pill */
+.user-pill{
+  display:none;
+  background:#f8f9ff;border-radius:16px;
+  padding:14px 20px;margin-bottom:28px;
+  border:1.5px solid #e8eaff;
+  text-align:left;
+  animation:fadeUp .4s ease .4s both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.user-pill .up-label{font-size:.68rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;}
+.user-pill .up-email{font-size:.9rem;font-weight:600;color:var(--navy);}
+
+/* Action buttons */
+.actions{display:flex;gap:12px;flex-direction:column;}
+.btn-primary{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:14px 24px;
+  background:linear-gradient(135deg,var(--navy),var(--navy2));
+  color:var(--gold);border:none;border-radius:14px;
+  font-size:.95rem;font-weight:700;cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+  text-decoration:none;
+  transition:.3s;
+  animation:fadeUp .4s ease .5s both;
+}
+.btn-primary:hover{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);}
+.btn-secondary{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:13px 24px;
+  background:#f0f2ff;color:var(--navy);
+  border:1.5px solid #e8eaff;border-radius:14px;
+  font-size:.9rem;font-weight:600;cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+  text-decoration:none;
+  transition:.25s;
+  animation:fadeUp .4s ease .6s both;
+}
+.btn-secondary:hover{background:#e4e6ff;border-color:#c8caef;}
+
+/* ── LOADING STATE ── */
+.loading-icon{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,var(--purple),var(--teal));
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 28px;
+  animation:pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(108,99,255,.4)}50%{box-shadow:0 0 0 20px rgba(108,99,255,0)}}
+.spin{
+  width:36px;height:36px;
+  border:3px solid rgba(255,255,255,.3);
+  border-top-color:#fff;
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── ERROR STATE ── */
+.error-icon{
+  width:100px;height:100px;border-radius:50%;
+  background:linear-gradient(135deg,#e74c3c,#c0392b);
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.8rem;margin:0 auto 28px;
+  box-shadow:0 16px 40px rgba(231,76,60,.3);
+  animation:bounceIn .6s cubic-bezier(.22,1,.36,1) .2s both;
+}
+
+/* Confetti burst */
+.confetti-wrap{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden;}
+.confetti-piece{
+  position:absolute;top:-10px;
+  width:10px;height:10px;
+  opacity:0;
+  animation:confettiFall linear forwards;
+}
+@keyframes confettiFall{
+  0%{transform:translateY(0) rotate(0deg);opacity:1;}
+  100%{transform:translateY(110vh) rotate(720deg);opacity:0;}
+}
+</style>
+</head>
+<body>
+
+<!-- Confetti container (shown on success) -->
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<div class="card">
+
+  <a class="brand" href="index.html">
+    <div class="brand-name"><span>Skills</span>Matter</div>
+  </a>
+
+  <!-- ── LOADING ── -->
+  <div class="state active" id="stateLoading">
+    <div class="loading-icon"><div class="spin"></div></div>
+    <h1 style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--navy);margin-bottom:10px;">Verifying your email...</h1>
+    <p class="sub">Please wait a moment while we confirm your account.</p>
+  </div>
+
+  <!-- ── SUCCESS ── -->
+  <div class="state" id="stateSuccess">
+    <div class="icon-wrap">✅</div>
+    <h1>Email Confirmed!</h1>
+    <p class="sub">
+      Your account is now <strong>fully activated</strong>.<br>
+      You're all set to start exploring arrear-friendly jobs.
+    </p>
+
+    <div class="user-pill" id="userPill">
+      <div class="up-label">Verified Account</div>
+      <div class="up-email" id="userEmail">—</div>
+    </div>
+
+    <div class="actions">
+      <a href="index.html?confirmed=1" class="btn-primary">🏠 Login to SkillsMatter →</a>
+      <a href="jobs.html" class="btn-secondary">💼 Browse Jobs</a>
+    </div>
+  </div>
+
+  <!-- ── ERROR ── -->
+  <div class="state" id="stateError">
+    <div class="error-icon">❌</div>
+    <h1>Link Expired or Invalid</h1>
+    <p class="sub" id="errorMsg">
+      This confirmation link has expired or already been used.<br>
+      Please register again or request a new link.
+    </p>
+    <div class="actions">
+      <a href="student-register.html" class="btn-primary">📝 Register Again</a>
+      <a href="index.html" class="btn-secondary">🏠 Go to Home</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SUPABASE_URL  = 'https://wgvpuwdsbannpchbpmfc.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndndnB1d2RzYmFubnBjaGJwbWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MTk1OTYsImV4cCI6MjA5MjA5NTU5Nn0.8HqKW-IDCgNoOa9Q0p_o-D0zcklkmwHp6DaL3RSapac';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+function showState(id) {
+  document.querySelectorAll('.state').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function launchConfetti() {
+  const wrap = document.getElementById('confettiWrap');
+  const colors = ['#ffcc00','#6c63ff','#48cfad','#ff9900','#e74c3c','#fff','#0f3460'];
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    const size = Math.random() * 10 + 6;
+    piece.style.cssText = `
+      left:${Math.random()*100}%;
+      width:${size}px; height:${size}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+      animation-duration:${Math.random()*2 + 1.5}s;
+      animation-delay:${Math.random()*0.8}s;
+    `;
+    wrap.appendChild(piece);
+  }
+  setTimeout(() => wrap.innerHTML = '', 4000);
+}
+
+async function handleConfirmation() {
+  const hash   = window.location.hash.substring(1);
+  const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(hash);
+
+  // All possible token locations Supabase sends
+  const accessToken   = hashParams.get('access_token');
+  const refreshToken  = hashParams.get('refresh_token') || '';
+  const tokenHash     = params.get('token_hash');
+  const token         = params.get('token');
+  const type          = params.get('type') || hashParams.get('type') || 'email';
+  const errorParam    = params.get('error') || hashParams.get('error');
+  const errorDesc     = params.get('error_description') || hashParams.get('error_description');
+
+  // If Supabase sent an error in URL
+  if (errorParam) {
+    showState('stateError');
+    document.getElementById('errorMsg').innerHTML =
+      (errorDesc || errorParam).replace(/_/g,' ') + '<br><br>Please register again or request a new confirmation email.';
+    return;
+  }
+
+  try {
+    let session = null;
+
+    if (accessToken) {
+      // ── Flow 1: Implicit / magic link — tokens in URL hash ──
+      const { data, error } = await sb.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+      if (error) throw error;
+      session = data.session;
+
+    } else if (tokenHash) {
+      // ── Flow 2: PKCE — token_hash in query string (most common now) ──
+      const { data, error } = await sb.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: type
+      });
+      if (error) throw error;
+      session = data.session;
+
+    } else if (token) {
+      // ── Flow 3: Old OTP style ──
+      const { data, error } = await sb.auth.verifyOtp({
+        token_hash: token,
+        type: type
+      });
+      if (error) throw error;
+      session = data.session;
+
+    } else {
+      // ── Flow 4: No token in URL — maybe already logged in / confirmed ──
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.user?.email_confirmed_at) {
+        session = data.session;
+      } else {
+        // Try exchangeCodeForSession for PKCE code flow
+        const code = params.get('code');
+        if (code) {
+          const { data: cd, error: ce } = await sb.auth.exchangeCodeForSession(window.location.href);
+          if (ce) throw ce;
+          session = cd.session;
+        } else {
+          throw new Error('Confirmation link invalid or already used. Please register again.');
+        }
+      }
+    }
+
+    if (!session) throw new Error('Session could not be established. Please try logging in directly.');
+
+    // ── SUCCESS ──
+    showState('stateSuccess');
+    launchConfetti();
+
+    if (session?.user?.email) {
+      const pill = document.getElementById('userPill');
+      document.getElementById('userEmail').textContent = session.user.email;
+      pill.style.display = 'block';
+    }
+
+    // Auto-redirect countdown
+    let countdown = 5;
+    const subEl = document.querySelector('#stateSuccess .sub');
+    const timer = setInterval(() => {
+      countdown--;
+      if (subEl) subEl.innerHTML = `Your account is now <strong>fully activated</strong>.<br>You're all set to start exploring arrear-friendly jobs! 🎉<br><br><span style="font-size:.82rem;color:#6c63ff;font-weight:600;">Redirecting in ${countdown}s…</span>`;
+      if (countdown <= 0) {
+        clearInterval(timer);
+        window.location.href = 'index.html?confirmed=1';
+      }
+    }, 1000);
+
+  } catch (err) {
+    console.error('Email confirmation error:', err);
+    showState('stateError');
+    const msg = err.message || 'Unknown error';
+    // Friendly Tamil-user messages
+    const friendly = msg.includes('expired') ? 'Link expired ஆகிவிட்டது. மீண்டும் register பண்ணுங்க.' :
+                     msg.includes('invalid') ? 'Invalid link. மீண்டும் register பண்ணுங்க.' :
+                     msg.includes('already') ? '✅ Already confirmed! நேரடியாக login பண்ணுங்க.' :
+                     msg;
+    document.getElementById('errorMsg').innerHTML =
+      friendly + '<br><br><span style="font-size:.8rem;color:#888;">Error: ' + msg + '</span>';
+  }
+}
+
+// Run on load
+handleConfirmation();
+</script>
+</body>
+</html>

@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — SkillsMatter</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e;--navy2:#0f3460;--navy3:#16213e;
+  --gold:#ffcc00;--gold2:#ff9900;
+  --purple:#6c63ff;--teal:#48cfad;
+  --bg:#f0f2ff;--white:#fff;
+  --text:#1a1a2e;--muted:#888;
+  --red:#e74c3c;--green:#27ae60;
+  --border:#e8eeff;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ─── TOPBAR ─── */
+.topbar{background:linear-gradient(135deg,var(--navy),var(--navy3));padding:12px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 20px rgba(0,0,0,.5);position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap;}
+.logo{font-size:1.15rem;font-weight:800;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px;}
+.logo span{color:var(--gold);}
+.admin-badge{background:var(--red);color:#fff;font-size:.6rem;font-weight:800;padding:3px 9px;border-radius:10px;letter-spacing:.5px;}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.topbar-right a{color:#ccc;font-size:.78rem;text-decoration:none;padding:6px 12px;border-radius:8px;transition:.2s;}
+.topbar-right a:hover{color:var(--gold);background:#ffffff12;}
+.logout-btn{background:none;border:1px solid #ff6b6b44;color:#ff6b6b;padding:6px 14px;border-radius:20px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;}
+.logout-btn:hover{background:#ff6b6b18;}
+
+/* ─── LOGIN ─── */
+.login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+.login-card{background:#fff;border-radius:24px;padding:36px 32px;width:400px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.12);text-align:center;}
+.login-card .icon{font-size:2.8rem;margin-bottom:14px;}
+.login-card h2{font-size:1.35rem;font-weight:800;color:var(--navy);margin-bottom:6px;}
+.login-card p{color:var(--muted);font-size:.83rem;margin-bottom:24px;}
+.warn-box{background:#fff8e0;border:1px solid #f39c12;border-radius:12px;padding:12px 14px;font-size:.76rem;color:#856404;margin-bottom:20px;text-align:left;line-height:1.6;}
+.warn-box strong{display:block;margin-bottom:3px;}
+
+/* ─── FORM ELEMENTS ─── */
+.fg{margin-bottom:14px;text-align:left;}
+.fg label{display:block;font-size:.7rem;font-weight:700;color:#777;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px;}
+.fg input,.fg select,.fg textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:.86rem;outline:none;font-family:inherit;transition:.25s;color:var(--text);background:#fff;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(108,99,255,.1);}
+.fg textarea{resize:vertical;min-height:90px;}
+.btn-primary{width:100%;padding:12px;background:linear-gradient(135deg,var(--navy),var(--navy2));border:none;border-radius:14px;color:var(--gold);font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.3s;}
+.btn-primary:hover{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;}
+.err-msg{font-size:.75rem;color:var(--red);text-align:center;margin-top:8px;min-height:18px;}
+
+/* ─── MAIN LAYOUT ─── */
+.main{display:none;max-width:1200px;margin:0 auto;padding:24px 20px;}
+
+/* ─── STATS ─── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px;}
+.stat-card{background:#fff;border-radius:16px;padding:16px 18px;border:1.5px solid var(--border);text-align:center;transition:.3s;}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(108,99,255,.1);}
+.stat-num{font-size:1.8rem;font-weight:800;color:var(--navy);}
+.stat-label{font-size:.68rem;color:var(--muted);margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+
+/* ─── TOOLBAR ─── */
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap;}
+.toolbar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;}
+.toolbar h2{font-size:1rem;font-weight:800;color:var(--navy);white-space:nowrap;}
+.search-box{position:relative;flex:1;min-width:180px;max-width:320px;}
+.search-box input{width:100%;padding:9px 14px 9px 36px;border:1.5px solid var(--border);border-radius:25px;font-size:.82rem;outline:none;font-family:inherit;transition:.25s;}
+.search-box input:focus{border-color:var(--purple);}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.85rem;color:#aaa;}
+.filter-select{padding:9px 14px;border:1.5px solid var(--border);border-radius:25px;font-size:.8rem;outline:none;font-family:inherit;color:var(--text);background:#fff;cursor:pointer;}
+.btn-add{padding:9px 18px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;border:none;border-radius:20px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.3s;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn-add:hover{transform:scale(1.05);box-shadow:0 4px 14px rgba(108,99,255,.3);}
+
+/* ─── TABLE ─── */
+.table-wrap{background:#fff;border-radius:20px;border:1.5px solid var(--border);overflow:hidden;margin-bottom:24px;}
+.table-scroll{overflow-x:auto;}
+.jobs-table{width:100%;border-collapse:collapse;min-width:700px;}
+.jobs-table th{padding:11px 14px;text-align:left;font-size:.67rem;font-weight:800;color:#999;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bg);background:#fafbff;white-space:nowrap;}
+.jobs-table td{padding:13px 14px;border-bottom:1px solid #f8f8ff;font-size:.8rem;vertical-align:middle;}
+.jobs-table tr:last-child td{border-bottom:none;}
+.jobs-table tr:hover td{background:#fafbff;}
+.job-title-cell{font-weight:700;color:var(--navy);line-height:1.3;}
+.job-skills{font-size:.68rem;color:#aaa;margin-top:2px;}
+.arrear-pill{display:inline-block;padding:3px 9px;border-radius:10px;font-size:.67rem;font-weight:700;}
+.arrear-high{background:rgba(72,207,173,.12);color:#1a9e7f;}
+.arrear-mid{background:rgba(255,204,0,.12);color:#b8860b;}
+.arrear-low{background:rgba(231,76,60,.08);color:#c0392b;}
+.new-badge{display:inline-block;background:rgba(108,99,255,.1);color:var(--purple);font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:8px;margin-left:5px;vertical-align:middle;}
+.action-btns{display:flex;gap:5px;}
+.btn-edit{padding:5px 12px;background:#f0f0ff;color:var(--purple);border:none;border-radius:8px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;white-space:nowrap;}
+.btn-edit:hover{background:var(--purple);color:#fff;}
+.btn-del{padding:5px 12px;background:#fff0f0;color:var(--red);border:none;border-radius:8px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;white-space:nowrap;}
+.btn-del:hover{background:var(--red);color:#fff;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-state .empty-icon{font-size:2.5rem;margin-bottom:12px;}
+.empty-state p{font-size:.85rem;}
+
+/* ─── MODAL ─── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:24px;padding:0;width:640px;max-width:100%;max-height:94vh;overflow-y:auto;animation:mIn .25s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.modal-hd{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:18px 22px;border-radius:24px 24px 0 0;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.modal-hd h3{color:#fff;font-size:.95rem;font-weight:800;}
+.modal-close{background:none;border:none;color:#aaa;font-size:1.2rem;cursor:pointer;padding:4px 8px;border-radius:8px;transition:.2s;}
+.modal-close:hover{color:#fff;background:#ffffff18;}
+.modal-body{padding:22px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:0 22px 22px;}
+.btn-cancel{padding:10px 20px;border:1.5px solid var(--border);background:#fff;border-radius:12px;font-size:.83rem;font-weight:600;cursor:pointer;font-family:inherit;color:var(--muted);transition:.2s;}
+.btn-cancel:hover{border-color:var(--red);color:var(--red);}
+.btn-save{padding:10px 24px;background:linear-gradient(135deg,var(--purple),var(--teal));color:#fff;border:none;border-radius:12px;font-size:.83rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.3s;}
+.btn-save:hover{transform:scale(1.04);box-shadow:0 4px 14px rgba(108,99,255,.3);}
+.btn-save:disabled{opacity:.6;cursor:not-allowed;}
+.modal-err{font-size:.74rem;color:var(--red);margin:0 22px 10px;min-height:16px;}
+
+/* ─── SQL PANEL ─── */
+.sql-panel{background:#fff;border-radius:20px;border:1.5px solid var(--border);padding:22px;margin-bottom:24px;}
+.sql-panel h3{font-size:.85rem;font-weight:800;color:var(--navy);margin-bottom:8px;}
+.sql-panel p{font-size:.76rem;color:var(--muted);margin-bottom:12px;line-height:1.6;}
+.sql-box{background:#1a1a2e;border-radius:12px;padding:14px 16px;font-family:'Courier New',monospace;font-size:.72rem;color:#7fdbff;line-height:1.7;white-space:pre-wrap;overflow-x:auto;border:1px solid #ffffff10;max-height:280px;overflow-y:auto;}
+.copy-btn{margin-top:10px;padding:7px 16px;background:none;border:1.5px solid var(--purple);color:var(--purple);border-radius:10px;font-size:.73rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;}
+.copy-btn:hover{background:var(--purple);color:#fff;}
+
+/* ─── APPLICATIONS TABLE ─── */
+.apps-table-wrap{background:#fff;border-radius:20px;border:1.5px solid var(--border);overflow:hidden;margin-bottom:24px;}
+.apps-table{width:100%;border-collapse:collapse;min-width:650px;}
+.apps-table th{padding:11px 14px;text-align:left;font-size:.67rem;font-weight:800;color:#999;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bg);background:#fafbff;}
+.apps-table td{padding:12px 14px;border-bottom:1px solid #f8f8ff;font-size:.78rem;vertical-align:middle;}
+.apps-table tr:last-child td{border-bottom:none;}
+.status-badge{display:inline-block;padding:3px 10px;border-radius:10px;font-size:.67rem;font-weight:700;}
+.status-applied{background:rgba(108,99,255,.1);color:var(--purple);}
+.status-reviewing{background:rgba(255,204,0,.12);color:#b8860b;}
+.status-accepted{background:rgba(72,207,173,.12);color:#1a9e7f;}
+.status-rejected{background:rgba(231,76,60,.08);color:#c0392b;}
+.btn-status{padding:4px 10px;border:1.5px solid var(--border);background:#fff;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;color:var(--text);}
+.btn-status:hover{border-color:var(--purple);color:var(--purple);}
+
+/* ─── TABS ─── */
+.tab-bar{display:flex;gap:4px;background:#f0f2ff;border-radius:14px;padding:4px;margin-bottom:22px;flex-wrap:wrap;}
+.tab{flex:1;min-width:100px;padding:9px 14px;border:none;border-radius:10px;font-size:.8rem;font-weight:700;cursor:pointer;background:none;color:#888;font-family:inherit;transition:.2s;text-align:center;}
+.tab.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:20px;right:16px;background:var(--navy);color:var(--gold);padding:11px 18px;border-radius:14px;font-size:.8rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9999;opacity:0;transform:translateY(14px);transition:all .3s;pointer-events:none;max-width:280px;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ─── SPINNER ─── */
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:6px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:768px){
+  .main{padding:16px 12px;}
+  .form-row{grid-template-columns:1fr;}
+  .topbar{padding:10px 14px;}
+  .toolbar{flex-direction:column;align-items:stretch;}
+  .toolbar-left{flex-direction:column;align-items:stretch;}
+  .search-box{max-width:100%;}
+  .btn-add{justify-content:center;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:400px){
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .stat-num{font-size:1.5rem;}
+}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- ─── LOGIN SCREEN ─── -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="icon">🔐</div>
+    <h2>Admin Login</h2>
+    <p>SkillsMatter Admin Panel — Manage jobs, applications and users</p>
+    <div class="warn-box">
+      <strong>⚠ Admin Access Only</strong>
+      Do not share this page with students. Use your admin email and password only.
+    </div>
+    <div class="fg"><label>Admin Email</label><input type="email" id="adminEmail" placeholder="admin@skillsmatter.com" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+    <div class="fg"><label>Password</label><input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+    <button class="btn-primary" id="loginBtn" onclick="doAdminLogin()">Login to Admin Panel →</button>
+    <p class="err-msg" id="loginErr"></p>
+  </div>
+</div>
+
+<!-- ─── TOPBAR ─── -->
+<div class="topbar" id="topbar" style="display:none;">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <a class="logo" href="index.html"><span>Skills</span>Matter</a>
+    <span class="admin-badge">ADMIN</span>
+  </div>
+  <div class="topbar-right">
+    <a href="jobs.html" target="_blank">💼 View Jobs</a>
+    <a href="index.html" target="_blank">🏠 Home</a>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+</div>
+
+<!-- ─── MAIN PANEL ─── -->
+<div class="main" id="mainPanel">
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="statTotal">—</div>
+      <div class="stat-label">Total Jobs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statNew">—</div>
+      <div class="stat-label">New This Week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statHighArrear">—</div>
+      <div class="stat-label">High Arrear Friendly</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statApps">—</div>
+      <div class="stat-label">Total Applications</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statUsers">—</div>
+      <div class="stat-label">Registered Users</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('jobs')">💼 Jobs</button>
+    <button class="tab" onclick="switchTab('applications')">📋 Applications</button>
+    <button class="tab" onclick="switchTab('setup')">🗄 DB Setup</button>
+  </div>
+
+  <!-- ── TAB: JOBS ── -->
+  <div class="tab-panel active" id="tab-jobs">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h2>💼 All Jobs</h2>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="jobSearch" placeholder="Search jobs, companies..." oninput="filterTable()">
+        </div>
+        <select class="filter-select" id="typeFilter" onchange="filterTable()">
+          <option value="">All Types</option>
+          <option value="Full-time">Full-time</option>
+          <option value="Internship">Internship</option>
+          <option value="Part-time">Part-time</option>
+          <option value="Remote">Remote</option>
+          <option value="Contract">Contract</option>
+        </select>
+        <select class="filter-select" id="arrearFilter" onchange="filterTable()">
+          <option value="">All Arrear Levels</option>
+          <option value="high">High (10+ arrears)</option>
+          <option value="mid">Mid (5–9 arrears)</option>
+          <option value="low">Low (0–4 arrears)</option>
+        </select>
+      </div>
+      <button class="btn-add" onclick="openJobModal()">➕ Add New Job</button>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table class="jobs-table">
+          <thead>
+            <tr>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Salary</th>
+              <th>Arrear Limit</th>
+              <th>Type</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="jobsTableBody">
+            <tr><td colspan="7" style="text-align:center;padding:30px;color:#aaa;">Loading jobs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: APPLICATIONS ── -->
+  <div class="tab-panel" id="tab-applications">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h2>📋 Applications</h2>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="appSearch" placeholder="Search applicants, jobs..." oninput="filterApps()">
+        </div>
+        <select class="filter-select" id="appStatusFilter" onchange="filterApps()">
+          <option value="">All Status</option>
+          <option value="applied">Applied</option>
+          <option value="reviewing">Reviewing</option>
+          <option value="accepted">Accepted</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <button class="btn-add" style="background:linear-gradient(135deg,var(--teal),var(--green));" onclick="loadApplications()">🔄 Refresh</button>
+    </div>
+
+    <div class="apps-table-wrap">
+      <div class="table-scroll">
+        <table class="apps-table">
+          <thead>
+            <tr>
+              <th>Applicant</th>
+              <th>Job Applied</th>
+              <th>College</th>
+              <th>CGPA</th>
+              <th>Arrears</th>
+              <th>Applied On</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="appsTableBody">
+            <tr><td colspan="8" style="text-align:center;padding:30px;color:#aaa;">Click "Refresh" to load applications</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: DB SETUP ── -->
+  <div class="tab-panel" id="tab-setup">
+    <div class="sql-panel">
+      <h3>🗄 Supabase Database Setup — Run this SQL once</h3>
+      <p>Go to Supabase Dashboard → SQL Editor → paste and run this SQL. All tables will be created automatically.</p>
+      <div class="sql-box" id="sqlBox">-- SkillsMatter: Complete Database Setup
+-- Paste in Supabase SQL Editor and click Run
+
+-- 1. Jobs table
+CREATE TABLE IF NOT EXISTS jobs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  title TEXT NOT NULL,
+  company TEXT NOT NULL,
+  company_emoji TEXT DEFAULT '🏢',
+  location TEXT,
+  type TEXT DEFAULT 'Full-time',
+  salary TEXT,
+  arrear_limit INT DEFAULT 0,
+  skills TEXT[],
+  description TEXT,
+  apply_url TEXT,
+  is_new BOOLEAN DEFAULT TRUE,
+  posted DATE DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. Applications table
+CREATE TABLE IF NOT EXISTS applications (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  job_id TEXT,                  -- TEXT to support both UUID and numeric sample job ids
+  job_title TEXT,
+  company TEXT,
+  status TEXT DEFAULT 'applied',
+  applicant_name TEXT,
+  applicant_email TEXT,
+  applicant_phone TEXT,
+  college TEXT,
+  branch TEXT,
+  cgpa NUMERIC,
+  arrears INT DEFAULT 0,
+  cover_message TEXT,
+  linkedin_url TEXT,
+  github_url TEXT,
+  applied_at TIMESTAMPTZ DEFAULT NOW(),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 3. Student profiles
+CREATE TABLE IF NOT EXISTS student_profiles (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE UNIQUE,
+  phone TEXT,
+  college TEXT,
+  branch TEXT,
+  degree TEXT,
+  current_year TEXT,
+  cgpa NUMERIC,
+  graduation_year INT,
+  skills TEXT[],
+  arrears INT DEFAULT 0,
+  bio TEXT,
+  linkedin_url TEXT,
+  github_url TEXT,
+  portfolio_url TEXT,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 4. Users table
+CREATE TABLE IF NOT EXISTS users (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 5. Notifications
+CREATE TABLE IF NOT EXISTS notifications (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  message TEXT,
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 6. Companies
+CREATE TABLE IF NOT EXISTS companies (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  industry TEXT,
+  location TEXT,
+  description TEXT,
+  arrear_friendly BOOLEAN DEFAULT TRUE,
+  logo_url TEXT,
+  website TEXT,
+  email TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 7. RLS Policies
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "jobs_public_read" ON jobs FOR SELECT USING (true);
+CREATE POLICY "jobs_auth_write" ON jobs FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "companies_public_read" ON companies FOR SELECT USING (true);
+CREATE POLICY "companies_auth_write" ON companies FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "apps_own" ON applications FOR ALL USING (auth.uid() = user_id);
+-- Allow admin reads (authenticated can read all for admin panel)
+CREATE POLICY "apps_admin_read" ON applications FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "profiles_own" ON student_profiles FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "notifs_own" ON notifications FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "users_own" ON users FOR ALL USING (auth.uid() = id);</div>
+      <button class="copy-btn" onclick="copySQL()">📋 Copy SQL</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── JOB MODAL ─── -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal-box">
+    <div class="modal-hd">
+      <h3 id="modalTitle">➕ Add New Job</h3>
+      <button class="modal-close" onclick="closeJobModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="fg">
+          <label>Job Title *</label>
+          <input type="text" id="fTitle" placeholder="e.g. Junior Python Developer">
+        </div>
+        <div class="fg">
+          <label>Company Name *</label>
+          <input type="text" id="fCompany" placeholder="e.g. Zoho Corporation">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Company Emoji</label>
+          <input type="text" id="fEmoji" placeholder="🟠" maxlength="4">
+        </div>
+        <div class="fg">
+          <label>Location</label>
+          <input type="text" id="fLocation" placeholder="e.g. Chennai, TN / Remote">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Job Type</label>
+          <select id="fType">
+            <option value="Full-time">Full-time</option>
+            <option value="Internship">Internship</option>
+            <option value="Part-time">Part-time</option>
+            <option value="Contract">Contract</option>
+            <option value="Remote">Remote</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Salary</label>
+          <input type="text" id="fSalary" placeholder="e.g. 3.5–5 LPA or ₹20K/month">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Max Arrears Allowed *</label>
+          <input type="number" id="fArrear" placeholder="e.g. 10 (0 = no arrears allowed)" min="0" max="100">
+        </div>
+        <div class="fg">
+          <label>Official Apply URL</label>
+          <input type="url" id="fApplyUrl" placeholder="https://careers.zoho.com">
+        </div>
+      </div>
+      <div class="fg">
+        <label>Required Skills (comma separated)</label>
+        <input type="text" id="fSkills" placeholder="Python, SQL, Django, Communication">
+      </div>
+      <div class="fg">
+        <label>Job Description</label>
+        <textarea id="fDesc" placeholder="Describe the role, requirements, and what makes this company arrear-friendly..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Posted Date</label>
+          <input type="date" id="fPosted">
+        </div>
+        <div class="fg" style="display:flex;align-items:center;gap:10px;padding-top:26px;">
+          <input type="checkbox" id="fIsNew" style="width:18px;height:18px;accent-color:var(--purple);">
+          <label style="text-transform:none;font-size:.84rem;font-weight:600;color:var(--text);" for="fIsNew">Mark as NEW badge</label>
+        </div>
+      </div>
+    </div>
+    <p class="modal-err" id="modalErr"></p>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeJobModal()">Cancel</button>
+      <button class="btn-save" id="saveJobBtn" onclick="saveJob()">💾 Save Job</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = 'https://wgvpuwdsbannpchbpmfc.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndndnB1d2RzYmFubnBjaGJwbWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MTk1OTYsImV4cCI6MjA5MjA5NTU5Nn0.8HqKW-IDCgNoOa9Q0p_o-D0zcklkmwHp6DaL3RSapac';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ─── ADMIN WHITELIST — only these emails can access admin panel ───
+const ADMIN_EMAILS = [
+  'rockingraghul0618@gmail.com',
+  
+];
+
+let currentUser = null;
+let allJobs = [];
+let allApps = [];
+let filteredJobs = [];
+let editingJobId = null;
+
+function isAdmin(user) {
+  return user && ADMIN_EMAILS.includes(user.email.toLowerCase());
+}
+
+// ─── INIT ───
+async function init() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      if (isAdmin(currentUser)) {
+        showAdminPanel();
+      } else {
+        await sb.auth.signOut();
+        document.getElementById('loginErr').textContent = '❌ Access denied. You are not an admin.';
+      }
+    }
+  } catch(e) {}
+
+  sb.auth.onAuthStateChange((event, session) => {
+    currentUser = session?.user || null;
+    if (currentUser && isAdmin(currentUser)) showAdminPanel();
+    else if (currentUser && !isAdmin(currentUser)) {
+      sb.auth.signOut();
+      showLoginScreen();
+      document.getElementById('loginErr').textContent = '❌ Access denied. This email is not an admin.';
+    } else {
+      showLoginScreen();
+    }
+  });
+
+  document.getElementById('fPosted').value = new Date().toISOString().split('T')[0];
+}
+
+// ─── AUTH ───
+async function doAdminLogin() {
+  const email = document.getElementById('adminEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('adminPass').value;
+  const btn   = document.getElementById('loginBtn');
+  const err   = document.getElementById('loginErr');
+  if (!email || !pass) { err.textContent = 'Email and password are required.'; return; }
+
+  // Check whitelist BEFORE even calling Supabase
+  if (!ADMIN_EMAILS.includes(email)) {
+    err.textContent = '❌ Access denied. This email is not authorized as admin.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = 'Logging in... <span class="spinner"></span>';
+  err.textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) {
+    err.textContent = error.message.includes('Invalid') ? '❌ Wrong email or password.' : '❌ ' + error.message;
+    btn.disabled = false;
+    btn.textContent = 'Login to Admin Panel →';
+  }
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  showLoginScreen();
+  showToast('Logged out successfully.');
+}
+
+function showLoginScreen() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('topbar').style.display = 'none';
+  document.getElementById('mainPanel').style.display = 'none';
+}
+
+function showAdminPanel() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('topbar').style.display = 'flex';
+  document.getElementById('mainPanel').style.display = 'block';
+  loadJobs();
+  loadStats();
+}
+
+// ─── TABS ───
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const tabs = ['jobs','applications','setup'];
+  const idx = tabs.indexOf(name);
+  if (idx >= 0) document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'applications') loadApplications();
+}
+
+// ─── LOAD JOBS ───
+async function loadJobs() {
+  document.getElementById('jobsTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#aaa;">Loading jobs...</td></tr>';
+  try {
+    const { data, error } = await sb.from('jobs').select('*').order('created_at', { ascending: false });
+    if (!error && data) {
+      allJobs = data;
+      showToast('✅ ' + data.length + ' jobs loaded.');
+    } else {
+      allJobs = [];
+      if (error && error.message.includes('does not exist')) {
+        showToast('⚠ jobs table not found. Run the SQL in DB Setup tab.');
+      }
+    }
+  } catch(e) {
+    allJobs = [];
+    showToast('❌ Failed to load jobs. Check connection.');
+  }
+  filteredJobs = [...allJobs];
+  renderTable(filteredJobs);
+  updateStats();
+}
+
+// ─── LOAD STATS ───
+async function loadStats() {
+  try {
+    const { count: appCount } = await sb.from('applications').select('*', { count:'exact', head:true });
+    document.getElementById('statApps').textContent = appCount ?? '0';
+  } catch(e) {}
+  try {
+    const { count: userCount } = await sb.from('users').select('*', { count:'exact', head:true });
+    document.getElementById('statUsers').textContent = userCount ?? '0';
+  } catch(e) {}
+}
+
+function updateStats() {
+  const now = new Date();
+  const weekAgo = new Date(now - 7 * 24 * 3600 * 1000);
+  document.getElementById('statTotal').textContent = allJobs.length;
+  document.getElementById('statNew').textContent = allJobs.filter(j => new Date(j.posted || j.created_at) >= weekAgo).length;
+  document.getElementById('statHighArrear').textContent = allJobs.filter(j => (j.arrear_limit || 0) >= 10).length;
+}
+
+// ─── SEARCH & FILTER ───
+function filterTable() {
+  const q = document.getElementById('jobSearch').value.toLowerCase();
+  const type = document.getElementById('typeFilter').value;
+  const arrearF = document.getElementById('arrearFilter').value;
+
+  filteredJobs = allJobs.filter(j => {
+    const matchQ = !q || (j.title||'').toLowerCase().includes(q) || (j.company||'').toLowerCase().includes(q) || (j.location||'').toLowerCase().includes(q);
+    const matchType = !type || j.type === type;
+    const arrear = j.arrear_limit || 0;
+    const matchArrear = !arrearF ||
+      (arrearF === 'high' && arrear >= 10) ||
+      (arrearF === 'mid' && arrear >= 5 && arrear < 10) ||
+      (arrearF === 'low' && arrear < 5);
+    return matchQ && matchType && matchArrear;
+  });
+  renderTable(filteredJobs);
+}
+
+// ─── RENDER JOBS TABLE ───
+function renderTable(jobs) {
+  const tbody = document.getElementById('jobsTableBody');
+  if (!jobs.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💼</div><p>${allJobs.length === 0 ? 'No jobs yet. Click "Add New Job" to get started.' : 'No jobs match your search.'}</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = jobs.map(j => {
+    const arrear = j.arrear_limit || 0;
+    const arrearClass = arrear >= 10 ? 'arrear-high' : arrear >= 5 ? 'arrear-mid' : 'arrear-low';
+    const skills = Array.isArray(j.skills) ? j.skills.join(', ') : (j.skills || '');
+    const newBadge = j.is_new ? '<span class="new-badge">NEW</span>' : '';
+    return `<tr>
+      <td>
+        <div class="job-title-cell">${j.company_emoji||'🏢'} ${j.title}${newBadge}</div>
+        <div class="job-skills">${skills ? skills.substring(0,55) + (skills.length > 55 ? '...' : '') : ''}</div>
+      </td>
+      <td style="font-weight:600;">${j.company}</td>
+      <td style="font-size:.76rem;color:var(--muted);">${j.location||'—'}</td>
+      <td style="font-size:.76rem;">${j.salary||'—'}</td>
+      <td><span class="arrear-pill ${arrearClass}">≤ ${arrear} arrears</span></td>
+      <td style="font-size:.76rem;">${j.type||'Full-time'}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn-edit" onclick="openEditModal('${j.id}')">✏ Edit</button>
+          <button class="btn-del" onclick="deleteJob('${j.id}','${(j.title||'').replace(/'/g,"\\'")}')">🗑 Delete</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── LOAD APPLICATIONS ───
+async function loadApplications() {
+  document.getElementById('appsTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#aaa;">Loading applications...</td></tr>';
+  try {
+    const { data, error } = await sb.from('applications').select('*').order('applied_at', { ascending: false }).order('created_at', { ascending: false });
+    if (!error && data) {
+      allApps = data;
+      renderAppsTable(data);
+      showToast('✅ ' + data.length + ' applications loaded.');
+    } else {
+      document.getElementById('appsTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#aaa;">No applications found.</td></tr>';
+    }
+  } catch(e) {
+    document.getElementById('appsTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#aaa;">Failed to load. Try again.</td></tr>';
+  }
+}
+
+function filterApps() {
+  const q = document.getElementById('appSearch').value.toLowerCase();
+  const status = document.getElementById('appStatusFilter').value;
+  const filtered = allApps.filter(a => {
+    const matchQ = !q || (a.applicant_name||'').toLowerCase().includes(q) || (a.job_title||'').toLowerCase().includes(q) || (a.college||'').toLowerCase().includes(q);
+    const matchStatus = !status || a.status === status;
+    return matchQ && matchStatus;
+  });
+  renderAppsTable(filtered);
+}
+
+function renderAppsTable(apps) {
+  const tbody = document.getElementById('appsTableBody');
+  if (!apps.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📋</div><p>No applications found.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = apps.map(a => {
+    const statusClass = 'status-' + (a.status || 'applied');
+    const date = (a.applied_at || a.created_at) ? new Date(a.applied_at || a.created_at).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'}) : '—';
+    return `<tr>
+      <td>
+        <div style="font-weight:700;">${a.applicant_name||'—'}</div>
+        <div style="font-size:.7rem;color:#aaa;">${a.applicant_email||''}</div>
+      </td>
+      <td>
+        <div style="font-weight:600;">${a.job_title||'—'}</div>
+        <div style="font-size:.7rem;color:#aaa;">${a.company||''}</div>
+      </td>
+      <td style="font-size:.76rem;">${a.college||'—'}</td>
+      <td style="font-size:.76rem;">${a.cgpa||'—'}</td>
+      <td style="font-size:.76rem;">${a.arrears ?? '—'}</td>
+      <td style="font-size:.72rem;color:var(--muted);">${date}</td>
+      <td><span class="status-badge ${statusClass}">${(a.status||'applied').toUpperCase()}</span></td>
+      <td>
+        <select class="btn-status" onchange="updateAppStatus('${a.id}', this.value)">
+          <option value="applied" ${a.status==='applied'?'selected':''}>Applied</option>
+          <option value="reviewing" ${a.status==='reviewing'?'selected':''}>Reviewing</option>
+          <option value="accepted" ${a.status==='accepted'?'selected':''}>Accepted</option>
+          <option value="rejected" ${a.status==='rejected'?'selected':''}>Rejected</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function updateAppStatus(id, status) {
+  try {
+    const { error } = await sb.from('applications').update({ status }).eq('id', id);
+    if (!error) {
+      showToast('✅ Status updated to ' + status);
+      const app = allApps.find(a => a.id === id);
+      if (app) app.status = status;
+      filterApps();
+    } else {
+      showToast('❌ Update failed: ' + error.message);
+    }
+  } catch(e) {
+    showToast('❌ Update failed.');
+  }
+}
+
+// ─── ADD / EDIT MODAL ───
+function openJobModal() {
+  editingJobId = null;
+  document.getElementById('modalTitle').textContent = '➕ Add New Job';
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fCompany').value = '';
+  document.getElementById('fEmoji').value = '🏢';
+  document.getElementById('fLocation').value = '';
+  document.getElementById('fType').value = 'Full-time';
+  document.getElementById('fSalary').value = '';
+  document.getElementById('fArrear').value = '';
+  document.getElementById('fApplyUrl').value = '';
+  document.getElementById('fSkills').value = '';
+  document.getElementById('fDesc').value = '';
+  document.getElementById('fPosted').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fIsNew').checked = true;
+  document.getElementById('modalErr').textContent = '';
+  document.getElementById('jobModal').classList.add('show');
+  setTimeout(() => document.getElementById('fTitle').focus(), 200);
+}
+
+function openEditModal(id) {
+  const j = allJobs.find(x => String(x.id) === String(id));
+  if (!j) return;
+  editingJobId = j.id;
+  document.getElementById('modalTitle').textContent = '✏ Edit Job';
+  document.getElementById('fTitle').value = j.title || '';
+  document.getElementById('fCompany').value = j.company || '';
+  document.getElementById('fEmoji').value = j.company_emoji || '🏢';
+  document.getElementById('fLocation').value = j.location || '';
+  document.getElementById('fType').value = j.type || 'Full-time';
+  document.getElementById('fSalary').value = j.salary || '';
+  document.getElementById('fArrear').value = j.arrear_limit ?? '';
+  document.getElementById('fApplyUrl').value = j.apply_url || '';
+  document.getElementById('fSkills').value = Array.isArray(j.skills) ? j.skills.join(', ') : (j.skills || '');
+  document.getElementById('fDesc').value = j.description || '';
+  document.getElementById('fPosted').value = j.posted || new Date().toISOString().split('T')[0];
+  document.getElementById('fIsNew').checked = j.is_new || false;
+  document.getElementById('modalErr').textContent = '';
+  document.getElementById('jobModal').classList.add('show');
+}
+
+function closeJobModal() {
+  document.getElementById('jobModal').classList.remove('show');
+  editingJobId = null;
+}
+
+async function saveJob() {
+  const title   = document.getElementById('fTitle').value.trim();
+  const company = document.getElementById('fCompany').value.trim();
+  const arrear  = document.getElementById('fArrear').value;
+  const errEl   = document.getElementById('modalErr');
+
+  if (!title)   { errEl.textContent = '❌ Job title is required.'; return; }
+  if (!company) { errEl.textContent = '❌ Company name is required.'; return; }
+  if (arrear === '') { errEl.textContent = '❌ Arrear limit is required. Enter 0 if no arrears allowed.'; return; }
+
+  const btn = document.getElementById('saveJobBtn');
+  btn.disabled = true;
+  btn.innerHTML = '💾 Saving... <span class="spinner"></span>';
+  errEl.textContent = '';
+
+  const skills = document.getElementById('fSkills').value.split(',').map(s => s.trim()).filter(Boolean);
+
+  const payload = {
+    title,
+    company,
+    company_emoji: document.getElementById('fEmoji').value || '🏢',
+    location: document.getElementById('fLocation').value.trim(),
+    type: document.getElementById('fType').value,
+    salary: document.getElementById('fSalary').value.trim(),
+    arrear_limit: parseInt(arrear) || 0,
+    apply_url: document.getElementById('fApplyUrl').value.trim(),
+    skills,
+    description: document.getElementById('fDesc').value.trim(),
+    posted: document.getElementById('fPosted').value,
+    is_new: document.getElementById('fIsNew').checked,
+  };
+
+  try {
+    let error;
+    if (editingJobId) {
+      ({ error } = await sb.from('jobs').update(payload).eq('id', editingJobId));
+    } else {
+      ({ error } = await sb.from('jobs').insert(payload));
+    }
+
+    if (error) {
+      if (error.message.includes('does not exist')) {
+        errEl.textContent = '❌ jobs table not found! Go to "DB Setup" tab and run the SQL first.';
+      } else if (error.message.includes('permission') || error.message.includes('policy')) {
+        errEl.textContent = '❌ Permission denied. Make sure RLS policies allow authenticated writes.';
+      } else {
+        errEl.textContent = '❌ ' + error.message;
+      }
+      btn.disabled = false;
+      btn.textContent = '💾 Save Job';
+      return;
+    }
+
+    showToast(editingJobId ? '✅ Job updated successfully!' : '✅ New job added!');
+    closeJobModal();
+    await loadJobs();
+  } catch(e) {
+    errEl.textContent = '❌ Something went wrong. Please try again.';
+    btn.disabled = false;
+    btn.textContent = '💾 Save Job';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '💾 Save Job';
+}
+
+async function deleteJob(id, title) {
+  if (!confirm(`Delete "${title}"?\nThis action cannot be undone.`)) return;
+  try {
+    const { error } = await sb.from('jobs').delete().eq('id', id);
+    if (error) { showToast('❌ Delete failed: ' + error.message); return; }
+    showToast('🗑 Job deleted successfully.');
+    await loadJobs();
+  } catch(e) {
+    showToast('❌ Delete failed. Try again.');
+  }
+}
+
+// ─── SQL COPY ───
+function copySQL() {
+  const sql = document.getElementById('sqlBox').textContent;
+  navigator.clipboard.writeText(sql).then(() => showToast('📋 SQL copied to clipboard!'));
+}
+
+// ─── TOAST ───
+function showToast(msg, dur=3200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ─── CLOSE MODAL ON OUTSIDE CLICK ───
+document.addEventListener('click', e => {
+  if (e.target === document.getElementById('jobModal')) closeJobModal();
+});
+
+init();
+</script>
+</body>
+</html>
